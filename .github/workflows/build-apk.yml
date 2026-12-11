@@ -1,0 +1,40 @@
+name: Build Flutter APK
+
+on:
+  workflow_dispatch: # Supaya bisa dijalankan manual lewat tombol di tab Actions
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: mobile
+        run: flutter build apk --release --dart-define=API_BASE_URL=https://lapro7208.vercel.app/api/v1
+        # Jika aplikasi Flutter Anda butuh URL backend saat build, ganti baris di atas menjadi:
+        # run: flutter build apk --release --dart-define=API_BASE_URL=https://URL-BACKEND-ANDA.vercel.app
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lapro-release-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk

@@ -9,7 +9,10 @@ class LaproConstants {
 
   // Default 10.0.2.2 mengarah ke host laptop saat dijalankan di Android Emulator
   static const String defaultApiBaseUrl = 'https://lapro7208.vercel.app/api/v1';
+<<<<<<< HEAD
   static const String defaultWebFrontendUrl = 'https://lapro-iota.vercel.app';
+=======
+>>>>>>> bc25d1894f7f6b3d78deba22c073caf0f18460ca
 
   // Ambang peringatan akurasi GPS (meter)
   static const double gpsAccuracyWarningMeters = 30.0;
