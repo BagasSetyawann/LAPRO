@@ -2,8 +2,12 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../stores/authStore';
 import { ApiEnvelope, AuthUser } from '../types/api';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'https://lapro7208.vercel.app';
+function normalizeApiBaseUrl(raw?: string): string {
+  const clean = (raw || 'https://lapro7208.vercel.app/api/v1').trim().replace(/\/+$/, '');
+  return clean.endsWith('/api/v1') ? clean : `${clean}/api/v1`;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

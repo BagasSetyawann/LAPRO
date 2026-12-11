@@ -21,7 +21,87 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('LAPRO Mobile Petugas'), findsOneWidget);
-    expect(find.text('Verifikasi Google Token'), findsOneWidget);
+    expect(find.text('Username / ID Mitra / Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Sign in with Google'), findsOneWidget);
+  });
+
+  test('LaproApiClient supports loginWithPassword and pollMobileGoogleAuth', () async {
+    SharedPreferences.setMockInitialValues({});
+    var pollCall = 0;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/auth/login')) {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['username'], 'mitra1');
+        expect(body['password'], 'lapro7208');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'accessToken': 'jwt-access-1',
+              'refreshToken': 'jwt-refresh-1',
+              'user': {
+                'id': 'u1',
+                'googleEmail': 'mitra1.7208@gmail.com',
+                'name': 'Andi Pratama',
+                'role': 'field_worker',
+                'satkerCode': '7208',
+                'satkerName': 'BPS Kabupaten Parigi Moutong',
+                'mitraId': 'MITRA-7208-001',
+              },
+            },
+          }),
+          200,
+        );
+      }
+      if (req.url.path.endsWith('/auth/mobile-google/poll')) {
+        pollCall++;
+        if (pollCall == 1) {
+          return http.Response(
+            jsonEncode({'success': true, 'data': {'status': 'pending'}}),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'status': 'authenticated',
+              'accessToken': 'jwt-google-1',
+              'refreshToken': 'jwt-google-ref-1',
+              'user': {
+                'id': 'u1',
+                'googleEmail': 'mitra1.7208@gmail.com',
+                'name': 'Andi Pratama',
+                'role': 'field_worker',
+                'satkerCode': '7208',
+                'satkerName': 'BPS Kabupaten Parigi Moutong',
+              },
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final storage = TokenStorage();
+    final api = LaproApiClient(tokenStorage: storage, httpClient: mockHttp);
+
+    final user = await api.loginWithPassword(
+      username: 'mitra1',
+      password: 'lapro7208',
+    );
+    expect(user.name, 'Andi Pratama');
+    expect(await storage.getAccessToken(), 'jwt-access-1');
+
+    final pending = await api.pollMobileGoogleAuth('attempt-123');
+    expect(pending, isNull);
+
+    final authed = await api.pollMobileGoogleAuth('attempt-123');
+    expect(authed?.googleEmail, 'mitra1.7208@gmail.com');
+    expect(await storage.getAccessToken(), 'jwt-google-1');
   });
 
   test('SyncWorker retains local files if /complete fails and deletes ONLY after /complete 200 OK', () async {

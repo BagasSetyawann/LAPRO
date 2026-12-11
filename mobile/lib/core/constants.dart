@@ -9,7 +9,22 @@ class LaproConstants {
 
   // Default 10.0.2.2 mengarah ke host laptop saat dijalankan di Android Emulator
   static const String defaultApiBaseUrl = 'https://lapro7208.vercel.app/api/v1';
+  static const String defaultWebFrontendUrl = 'https://lapro-iota.vercel.app';
 
   // Ambang peringatan akurasi GPS (meter)
   static const double gpsAccuracyWarningMeters = 30.0;
+
+  static String normalizeApiUrl(String rawUrl) {
+    var trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) {
+      return defaultApiBaseUrl;
+    }
+    while (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    if (!trimmed.endsWith('/api/v1')) {
+      trimmed = '$trimmed/api/v1';
+    }
+    return trimmed;
+  }
 }

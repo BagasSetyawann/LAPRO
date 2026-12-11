@@ -5,6 +5,10 @@
       "destination": "/landing.html"
     },
     {
+      "source": "/mobile-google-auth.html",
+      "destination": "/mobile-google-auth.html"
+    },
+    {
       "source": "/privacy.html",
       "destination": "/privacy.html"
     },

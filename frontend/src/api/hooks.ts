@@ -210,6 +210,8 @@ export function useCreateUser() {
       name: string;
       role: UserRole;
       mitraId?: string;
+      username?: string;
+      password?: string;
       isActive: boolean;
     }) => {
       const res = await apiClient.post<ApiEnvelope<ManagedUser>>('/admin/users', payload);
@@ -230,7 +232,14 @@ export function useUpdateUser() {
       payload,
     }: {
       id: string;
-      payload: Partial<{ name: string; mitraId: string | null; isActive: boolean; role: UserRole }>;
+      payload: Partial<{
+        name: string;
+        mitraId: string | null;
+        username: string | null;
+        password: string;
+        isActive: boolean;
+        role: UserRole;
+      }>;
     }) => {
       const res = await apiClient.patch<ApiEnvelope<ManagedUser>>(`/admin/users/${id}`, payload);
       return res.data.data;

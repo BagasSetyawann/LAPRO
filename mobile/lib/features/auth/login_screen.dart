@@ -1,5 +1,8 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../data/models.dart';
@@ -18,18 +21,34 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _idTokenController = TextEditingController();
+class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _urlController = TextEditingController();
+
   bool _loading = false;
+  bool _obscurePassword = true;
   bool _devMode = false;
+  bool _showServerSettings = false;
+  bool _pollingInFlight = false;
+  String? _pendingAttemptId;
+  int _pollTicks = 0;
+  Timer? _pollTimer;
   List<Map<String, dynamic>> _devAccounts = [];
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadInitial();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _pendingAttemptId != null) {
+      _checkPendingGoogleAttempt();
+    }
   }
 
   Future<void> _loadInitial() async {
@@ -50,33 +69,132 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _devMode = true;
+        _devMode = false;
       });
     }
   }
 
   Future<void> _saveApiUrl() async {
-    await widget.apiClient.tokenStorage.saveBaseUrl(_urlController.text);
+    final normalized = LaproConstants.normalizeApiUrl(_urlController.text);
+    _urlController.text = normalized;
+    await widget.apiClient.tokenStorage.saveBaseUrl(normalized);
     await _loadInitial();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Alamat API disimpan: $normalized')),
+    );
   }
 
-  Future<void> _submitGoogleIdToken() async {
-    final token = _idTokenController.text.trim();
-    if (token.isEmpty) {
-      setState(() => _error = 'Masukkan Google ID Token terlebih dahulu.');
+  Future<void> _submitPasswordLogin() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (username.isEmpty || password.isEmpty) {
+      setState(() => _error = 'Masukkan username/ID Mitra dan password.');
       return;
     }
+
+    _cancelGooglePolling();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final user = await widget.apiClient.loginWithGoogleToken(token);
+      final user = await widget.apiClient.loginWithPassword(
+        username: username,
+        password: password,
+      );
+      if (!mounted) return;
       widget.onLoginSuccess(user);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst(RegExp(r'^\[\d+\]\s*'), ''));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _startGoogleSignIn() async {
+    _cancelGooglePolling();
+    final attemptId = const Uuid().v4();
+    final apiUrl = await widget.apiClient.getBaseUrl();
+    final authUri = Uri.parse(
+      '${LaproConstants.defaultWebFrontendUrl}/mobile-google-auth.html',
+    ).replace(
+      queryParameters: {
+        'attempt': attemptId,
+        'api': apiUrl,
+      },
+    );
+
+    setState(() {
+      _pendingAttemptId = attemptId;
+      _pollTicks = 0;
+      _error = null;
+    });
+
+    final launched = await launchUrl(
+      authUri,
+      mode: LaunchMode.externalApplication,
+    );
+
+    if (!launched) {
+      if (!mounted) return;
+      setState(() {
+        _pendingAttemptId = null;
+        _error = 'Tidak dapat membuka browser untuk Sign in with Google.';
+      });
+      return;
+    }
+
+    _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      _pollTicks++;
+      if (_pollTicks > 90) {
+        _cancelGooglePolling();
+        if (mounted) {
+          setState(() {
+            _error = 'Waktu tunggu Sign in with Google habis. Silakan coba lagi.';
+          });
+        }
+        return;
+      }
+      _checkPendingGoogleAttempt();
+    });
+  }
+
+  Future<void> _checkPendingGoogleAttempt() async {
+    final attemptId = _pendingAttemptId;
+    if (attemptId == null || _pollingInFlight) return;
+    _pollingInFlight = true;
+    try {
+      final user = await widget.apiClient.pollMobileGoogleAuth(attemptId);
+      if (user != null) {
+        _cancelGooglePolling();
+        if (!mounted) return;
+        widget.onLoginSuccess(user);
+      }
+    } on ApiException catch (e) {
+      if (e.statusCode == 400 || e.statusCode == 404 || e.statusCode == 410) {
+        _cancelGooglePolling();
+        if (mounted) {
+          setState(() => _error = e.message);
+        }
+      }
+    } catch (_) {
+      // Abaikan error jaringan sementara saat perpindahan aplikasi browser -> APK
+    } finally {
+      _pollingInFlight = false;
+    }
+  }
+
+  void _cancelGooglePolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    if (mounted) {
+      setState(() {
+        _pendingAttemptId = null;
+      });
+    } else {
+      _pendingAttemptId = null;
     }
   }
 
@@ -87,8 +205,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       final user = await widget.apiClient.devLogin(email);
+      if (!mounted) return;
       widget.onLoginSuccess(user);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -97,13 +217,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _idTokenController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    _pollTimer?.cancel();
+    _usernameController.dispose();
+    _passwordController.dispose();
     _urlController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final waitingGoogle = _pendingAttemptId != null;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7F5),
       body: SafeArea(
@@ -149,43 +274,160 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               Text(
                                 'LAPRO Mobile Petugas',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
                               ),
                               Text(
                                 'BPS Kabupaten Parigi Moutong (Satker 7208)',
-                                style: TextStyle(fontSize: 12, color: Color(0xFF424A45)),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF424A45),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 20),
                     const Text(
-                      'Masuk dengan Google ID Token',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      'Username / ID Mitra / Email',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     const SizedBox(height: 6),
                     TextField(
-                      controller: _idTokenController,
-                      maxLines: 2,
+                      controller: _usernameController,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
                       decoration: const InputDecoration(
-                        hintText: 'Tempel Google ID Token (Client ID: 87681518...)',
+                        hintText: 'Contoh: mitra1 atau MITRA-7208-001',
+                        prefixIcon: Icon(Icons.person_outline, size: 20),
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Password',
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _loading ? null : _submitPasswordLogin(),
+                      decoration: InputDecoration(
+                        hintText: 'Masukkan password akun petugas',
+                        prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() => _obscurePassword = !_obscurePassword);
+                          },
+                        ),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     ElevatedButton.icon(
-                      onPressed: _loading ? null : _submitGoogleIdToken,
+                      onPressed: _loading ? null : _submitPasswordLogin,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0066A1),
                         foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(44),
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                       icon: const Icon(Icons.login, size: 18),
-                      label: Text(_loading ? 'Memverifikasi...' : 'Verifikasi Google Token'),
+                      label: Text(_loading ? 'Memproses...' : 'Masuk'),
                     ),
+                    const SizedBox(height: 16),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider(color: Color(0xFFD4DAD6))),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            'atau',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF6B7280),
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: Color(0xFFD4DAD6))),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: (_loading || waitingGoogle) ? null : _startGoogleSignIn,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF1F2937),
+                        side: const BorderSide(color: Color(0xFFD4DAD6)),
+                        minimumSize: const Size.fromHeight(46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.g_mobiledata,
+                        size: 26,
+                        color: Color(0xFF0066A1),
+                      ),
+                      label: Text(
+                        waitingGoogle
+                            ? 'Menunggu Login Google...'
+                            : 'Sign in with Google',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (waitingGoogle) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEBF5FF),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFF93C5FD)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Selesaikan Sign in with Google pada browser, lalu kembali ke aplikasi ini.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF1E3A8A),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                TextButton(
+                                  onPressed: _checkPendingGoogleAttempt,
+                                  child: const Text('Cek Status Sekarang'),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton(
+                                  onPressed: _cancelGooglePolling,
+                                  child: const Text('Batalkan'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Container(
@@ -197,7 +439,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: Text(
                           _error!,
-                          style: const TextStyle(color: Color(0xFF7F1D1D), fontSize: 12),
+                          style: const TextStyle(
+                            color: Color(0xFF7F1D1D),
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -227,12 +472,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 8),
                       if (_devAccounts.isEmpty) ...[
                         OutlinedButton(
-                          onPressed: _loading ? null : () => _submitDevLogin('mitra1.7208@gmail.com'),
+                          onPressed: _loading
+                              ? null
+                              : () => _submitDevLogin('mitra1.7208@gmail.com'),
                           child: const Text('Masuk sebagai mitra1.7208@gmail.com'),
                         ),
                         const SizedBox(height: 6),
                         OutlinedButton(
-                          onPressed: _loading ? null : () => _submitDevLogin('mitra2.7208@gmail.com'),
+                          onPressed: _loading
+                              ? null
+                              : () => _submitDevLogin('mitra2.7208@gmail.com'),
                           child: const Text('Masuk sebagai mitra2.7208@gmail.com'),
                         ),
                       ] else
@@ -242,7 +491,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: OutlinedButton(
                               onPressed: _loading
                                   ? null
-                                  : () => _submitDevLogin(acc['googleEmail'] as String),
+                                  : () => _submitDevLogin(
+                                        acc['googleEmail'] as String,
+                                      ),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
@@ -263,47 +514,75 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECEEE9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              const SizedBox(height: 14),
+              Material(
+                color: const Color(0xFFECEEE9),
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Alamat Backend API',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                    ListTile(
+                      dense: true,
+                      title: const Text(
+                        'Pengaturan Server',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                      ),
+                      trailing: Icon(
+                        _showServerSettings
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                        size: 20,
+                      ),
+                      onTap: () {
+                        setState(() => _showServerSettings = !_showServerSettings);
+                      },
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _urlController,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                              fillColor: Colors.white,
-                              filled: true,
+                    if (_showServerSettings)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Alamat Backend API',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
                             ),
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _urlController,
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      border: OutlineInputBorder(),
+                                      fillColor: Colors.white,
+                                      filled: true,
+                                    ),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  onPressed: _saveApiUrl,
+                                  child: const Text('Simpan'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Web Login Google: ${LaproConstants.defaultWebFrontendUrl}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Color(0xFF424A45),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: _saveApiUrl,
-                          child: const Text('Simpan'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Google Client ID: ${LaproConstants.googleClientId}',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF424A45)),
-                    ),
+                      ),
                   ],
                 ),
               ),

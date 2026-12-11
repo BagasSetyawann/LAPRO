@@ -32,9 +32,16 @@ export function createApp() {
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );
+  const configuredOrigins = env.FRONTEND_URL.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const allowedOrigins = Array.from(
+    new Set([...configuredOrigins, 'https://lapro-iota.vercel.app']),
+  );
+
   app.use(
     cors({
-      origin: env.NODE_ENV === 'production' ? [env.FRONTEND_URL] : true,
+      origin: env.NODE_ENV === 'production' ? allowedOrigins : true,
       credentials: true,
     }),
   );

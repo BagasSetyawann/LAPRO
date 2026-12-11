@@ -1,4 +1,4 @@
-import { DeviceSession, User } from '@prisma/client';
+import { DeviceSession, Prisma, User } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 
 export const authRepository = {
@@ -18,6 +18,54 @@ export const authRepository = {
   async findByEmail(email: string): Promise<User | null> {
     return prisma.user.findFirst({
       where: { googleEmail: email.toLowerCase(), deletedAt: null },
+    });
+  },
+
+  async findByLoginIdentifier(identifier: string): Promise<User | null> {
+    const cleaned = identifier.trim();
+    return prisma.user.findFirst({
+      where: {
+        deletedAt: null,
+        OR: [
+          { username: { equals: cleaned, mode: 'insensitive' } },
+          { mitraId: { equals: cleaned, mode: 'insensitive' } },
+          { googleEmail: { equals: cleaned.toLowerCase(), mode: 'insensitive' } },
+        ],
+      },
+    });
+  },
+
+  async saveMobileAuthAttempt(params: {
+    attemptHash: string;
+    payloadJson: Prisma.InputJsonValue;
+    expiresAt: Date;
+  }) {
+    return prisma.mobileAuthAttempt.upsert({
+      where: { attemptHash: params.attemptHash },
+      update: {
+        payloadJson: params.payloadJson,
+        expiresAt: params.expiresAt,
+        consumedAt: null,
+      },
+      create: {
+        attemptHash: params.attemptHash,
+        payloadJson: params.payloadJson,
+        expiresAt: params.expiresAt,
+      },
+    });
+  },
+
+  async findMobileAuthAttempt(attemptHash: string) {
+    return prisma.mobileAuthAttempt.findUnique({ where: { attemptHash } });
+  },
+
+  async consumeMobileAuthAttempt(id: string) {
+    return prisma.mobileAuthAttempt.update({
+      where: { id },
+      data: {
+        consumedAt: new Date(),
+        payloadJson: Prisma.DbNull,
+      },
     });
   },
 

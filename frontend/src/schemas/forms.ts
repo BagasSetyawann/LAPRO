@@ -22,12 +22,37 @@ export const activityFormSchema = z
     path: ['endDate'],
   });
 
+const optionalUsernameSchema = z
+  .string()
+  .trim()
+  .refine(
+    (v) => v.length === 0 || /^[a-zA-Z0-9._-]{3,64}$/.test(v),
+    'Username hanya boleh huruf, angka, titik, garis bawah, atau hubung (3-64 karakter)',
+  )
+  .optional();
+
+const optionalPasswordSchema = z
+  .string()
+  .refine(
+    (v) => v.length === 0 || v.length >= 6,
+    'Password minimal 6 karakter (kosongkan jika tidak diisi)',
+  )
+  .optional();
+
 export const userCreateFormSchema = z.object({
   googleEmail: z.string().trim().email('Masukkan alamat email Google yang valid'),
   name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(255),
   role: z.enum(['field_worker', 'admin_kabupaten']),
   mitraId: z.string().max(64).optional(),
+  username: optionalUsernameSchema,
+  password: optionalPasswordSchema,
   isActive: z.boolean(),
+});
+
+export const userCredentialFormSchema = z.object({
+  username: optionalUsernameSchema,
+  mitraId: z.string().max(64).optional(),
+  password: optionalPasswordSchema,
 });
 
 export const reviewFormSchema = z

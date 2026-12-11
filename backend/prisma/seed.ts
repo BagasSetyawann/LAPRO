@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import sharp from 'sharp';
 import { PrismaClient, VerificationStatus } from '@prisma/client';
 import { putObjectBuffer } from '../src/config/s3';
+import { hashPassword } from '../src/utils/password';
 
 const prisma = new PrismaClient();
 
@@ -59,6 +60,9 @@ async function main() {
   const satkerCode = env.DEFAULT_SATKER_CODE;
   const adminEmail = env.ADMIN_INITIAL_EMAIL.toLowerCase();
 
+  const defaultPassHash = await hashPassword('lapro7208');
+
+  const existingAdmin = await prisma.user.findUnique({ where: { googleEmail: adminEmail } });
   const admin = await prisma.user.upsert({
     where: { googleEmail: adminEmail },
     update: {
@@ -66,9 +70,13 @@ async function main() {
       role: 'admin_kabupaten',
       satkerCode,
       isActive: true,
+      ...(existingAdmin?.username ? {} : { username: 'admin7208' }),
+      ...(existingAdmin?.passwordHash ? {} : { passwordHash: defaultPassHash }),
     },
     create: {
       googleEmail: adminEmail,
+      username: 'admin7208',
+      passwordHash: defaultPassHash,
       name: 'Admin BPS Parigi Moutong',
       role: 'admin_kabupaten',
       satkerCode,
@@ -76,11 +84,22 @@ async function main() {
     },
   });
 
+  const existingW1 = await prisma.user.findUnique({ where: { googleEmail: 'mitra1.7208@gmail.com' } });
   const worker1 = await prisma.user.upsert({
     where: { googleEmail: 'mitra1.7208@gmail.com' },
-    update: { name: 'Andi Pratama (Mitra)', role: 'field_worker', mitraId: '7208-M001', satkerCode, isActive: true },
+    update: {
+      name: 'Andi Pratama (Mitra)',
+      role: 'field_worker',
+      mitraId: '7208-M001',
+      satkerCode,
+      isActive: true,
+      ...(existingW1?.username ? {} : { username: 'mitra1' }),
+      ...(existingW1?.passwordHash ? {} : { passwordHash: defaultPassHash }),
+    },
     create: {
       googleEmail: 'mitra1.7208@gmail.com',
+      username: 'mitra1',
+      passwordHash: defaultPassHash,
       name: 'Andi Pratama (Mitra)',
       role: 'field_worker',
       mitraId: '7208-M001',
@@ -89,11 +108,22 @@ async function main() {
     },
   });
 
+  const existingW2 = await prisma.user.findUnique({ where: { googleEmail: 'mitra2.7208@gmail.com' } });
   const worker2 = await prisma.user.upsert({
     where: { googleEmail: 'mitra2.7208@gmail.com' },
-    update: { name: 'Siti Rahma (Mitra)', role: 'field_worker', mitraId: '7208-M002', satkerCode, isActive: true },
+    update: {
+      name: 'Siti Rahma (Mitra)',
+      role: 'field_worker',
+      mitraId: '7208-M002',
+      satkerCode,
+      isActive: true,
+      ...(existingW2?.username ? {} : { username: 'mitra2' }),
+      ...(existingW2?.passwordHash ? {} : { passwordHash: defaultPassHash }),
+    },
     create: {
       googleEmail: 'mitra2.7208@gmail.com',
+      username: 'mitra2',
+      passwordHash: defaultPassHash,
       name: 'Siti Rahma (Mitra)',
       role: 'field_worker',
       mitraId: '7208-M002',

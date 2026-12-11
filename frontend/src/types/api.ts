@@ -91,6 +91,8 @@ export interface ActivityItem {
 export interface ManagedUser {
   id: string;
   googleEmail: string;
+  username: string | null;
+  hasPassword: boolean;
   googleSubBound: boolean;
   name: string;
   role: UserRole;

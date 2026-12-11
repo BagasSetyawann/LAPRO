@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in with Google — LAPRO Mobile BPS 7208</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #f6f7f5;
+      color: #141a17;
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #d4dad6;
+      border-radius: 14px;
+      padding: 28px 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      background: #0066a1;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    h1 { font-size: 17px; margin: 0; }
+    p { font-size: 13px; color: #424a45; line-height: 1.5; margin: 6px 0 0; }
+    .gsi-wrap {
+      margin: 22px 0 16px;
+      display: flex;
+      justify-content: center;
+      min-height: 44px;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+    }
+    .status.ok {
+      display: block;
+      background: #dcfce7;
+      border: 1px solid #22c55e;
+      color: #14532d;
+    }
+    .status.err {
+      display: block;
+      background: #fee2e2;
+      border: 1px solid #ef4444;
+      color: #7f1d1d;
+    }
+    .btn-return {
+      display: none;
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 9px;
+      background: #0066a1;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      text-decoration: none;
+    }
+    .btn-return.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="logo">L</div>
+      <div>
+        <h1>Sign in with Google — LAPRO Mobile</h1>
+        <p>BPS Kabupaten Parigi Moutong (Satker 7208)</p>
+      </div>
+    </div>
+    <p id="desc">Pilih akun Google Anda yang sudah terdaftar untuk melanjutkan login ke aplikasi Android LAPRO.</p>
+
+    <div class="gsi-wrap" id="gsi-button">
+      <span>Memuat tombol Google Sign-In...</span>
+    </div>
+
+    <div id="status-box" class="status"></div>
+    <a id="return-btn" class="btn-return" href="lapro://auth-callback">Kembali ke Aplikasi LAPRO</a>
+  </div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var attemptId = params.get('attempt') || '';
+      var rawApi = params.get('api') || 'https://lapro7208.vercel.app/api/v1';
+      rawApi = rawApi.replace(/\/+$/, '');
+      if (!rawApi.endsWith('/api/v1')) rawApi += '/api/v1';
+
+      var clientId = '876815187833-r19le30lekeov11g3q2nlhgkohgeik9k.apps.googleusercontent.com';
+      var statusBox = document.getElementById('status-box');
+      var returnBtn = document.getElementById('return-btn');
+      var gsiWrap = document.getElementById('gsi-button');
+
+      function showStatus(ok, text) {
+        statusBox.className = 'status ' + (ok ? 'ok' : 'err');
+        statusBox.textContent = text;
+      }
+
+      if (!attemptId || attemptId.length < 24) {
+        gsiWrap.style.display = 'none';
+        showStatus(false, 'Sesi login mobile tidak valid. Silakan tekan ulang tombol Sign in with Google dari aplikasi Android LAPRO.');
+        return;
+      }
+
+      function handleCredential(response) {
+        showStatus(true, 'Memverifikasi akun Google ke server LAPRO...');
+        fetch(rawApi + '/auth/mobile-google/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            attemptId: attemptId,
+            idToken: response.credential,
+            deviceName: 'Android Google Browser'
+          })
+        })
+          .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.body.success) {
+              var msg = (res.body && res.body.error && res.body.error.message) || 'Akun Google gagal diverifikasi atau belum diizinkan.';
+              showStatus(false, msg);
+              return;
+            }
+            showStatus(true, 'Login Google berhasil! Anda akan dialihkan kembali ke aplikasi LAPRO.');
+            returnBtn.className = 'btn-return show';
+            window.location.href = 'lapro://auth-callback';
+          })
+          .catch(function () {
+            showStatus(false, 'Tidak dapat menghubungi server backend LAPRO. Periksa koneksi internet Anda.');
+          });
+      }
+
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          clearInterval(timer);
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleCredential
+          });
+          gsiWrap.innerHTML = '';
+          window.google.accounts.id.renderButton(gsiWrap, {
+            theme: 'outline',
+            size: 'large',
+            width: 340,
+            text: 'signin_with'
+          });
+        } else if (tries > 40) {
+          clearInterval(timer);
+          showStatus(false, 'Gagal memuat skrip Google Sign-In. Pastikan koneksi internet aktif.');
+        }
+      }, 250);
+    })();
+  </script>
+</body>
+</html>

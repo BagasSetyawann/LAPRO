@@ -20,6 +20,7 @@ export const usersRepository = {
             OR: [
               { name: { contains: params.search, mode: 'insensitive' } },
               { googleEmail: { contains: params.search, mode: 'insensitive' } },
+              { username: { contains: params.search, mode: 'insensitive' } },
               { mitraId: { contains: params.search, mode: 'insensitive' } },
             ],
           }
@@ -51,12 +52,20 @@ export const usersRepository = {
     return prisma.user.findUnique({ where: { googleEmail: email.toLowerCase() } });
   },
 
+  async findByUsername(username: string) {
+    return prisma.user.findFirst({
+      where: { username: { equals: username.trim().toLowerCase(), mode: 'insensitive' } },
+    });
+  },
+
   async findByIdInSatker(id: string, satkerCode: string) {
     return prisma.user.findFirst({ where: { id, satkerCode, deletedAt: null } });
   },
 
   async create(data: {
     googleEmail: string;
+    username: string | null;
+    passwordHash: string | null;
     name: string;
     role: UserRole;
     mitraId: string | null;
@@ -71,6 +80,8 @@ export const usersRepository = {
     data: Partial<{
       name: string;
       mitraId: string | null;
+      username: string | null;
+      passwordHash: string | null;
       role: UserRole;
       isActive: boolean;
     }>,

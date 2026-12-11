@@ -24,13 +24,61 @@ class LaproApiClient {
   final http.Client _client;
 
   Future<String> getBaseUrl() async {
-    return (await tokenStorage.getBaseUrl()) ?? LaproConstants.defaultApiBaseUrl;
+    final stored = await tokenStorage.getBaseUrl();
+    return LaproConstants.normalizeApiUrl(
+      stored ?? LaproConstants.defaultApiBaseUrl,
+    );
   }
 
   Future<Map<String, dynamic>> getAuthConfig() async {
     final base = await getBaseUrl();
     final res = await _client.get(Uri.parse('$base/auth/config'));
     return _decodeEnvelope(res) as Map<String, dynamic>;
+  }
+
+  Future<LaproUser> loginWithPassword({
+    required String username,
+    required String password,
+  }) async {
+    final base = await getBaseUrl();
+    final res = await _client.post(
+      Uri.parse('$base/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'username': username.trim(),
+        'password': password,
+        'platform': 'android',
+        'deviceIdentifier': 'android-${Platform.localHostname}',
+        'deviceName': 'Android LAPRO Field App',
+      }),
+    );
+    final data = _decodeEnvelope(res) as Map<String, dynamic>;
+    final user = LaproUser.fromJson(data['user'] as Map<String, dynamic>);
+    await tokenStorage.saveSession(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+      user: user,
+    );
+    return user;
+  }
+
+  Future<LaproUser?> pollMobileGoogleAuth(String attemptId) async {
+    final base = await getBaseUrl();
+    final uri = Uri.parse('$base/auth/mobile-google/poll').replace(
+      queryParameters: {'attemptId': attemptId},
+    );
+    final res = await _client.get(uri);
+    final data = _decodeEnvelope(res) as Map<String, dynamic>;
+    if (data['status'] == 'authenticated') {
+      final user = LaproUser.fromJson(data['user'] as Map<String, dynamic>);
+      await tokenStorage.saveSession(
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
+        user: user,
+      );
+      return user;
+    }
+    return null;
   }
 
   Future<LaproUser> loginWithGoogleToken(String idToken) async {
@@ -197,8 +245,15 @@ class LaproApiClient {
   }
 
   dynamic _decodeEnvelope(http.Response res) {
-    final Map<String, dynamic> json =
-        jsonDecode(res.body) as Map<String, dynamic>;
+    Map<String, dynamic> json;
+    try {
+      json = jsonDecode(res.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException(
+        res.statusCode,
+        'Respons server tidak valid (${res.statusCode}). Periksa alamat API.',
+      );
+    }
     if (res.statusCode >= 200 && res.statusCode < 300 && json['success'] == true) {
       return json['data'];
     }

@@ -18,6 +18,7 @@ let uploadedPhotoId = '';
 
 describe('LAPRO Backend Constitution & Functional API Integration Tests', () => {
   beforeAll(async () => {
+    await prisma.mobileAuthAttempt.deleteMany();
     await prisma.photoReview.deleteMany();
     await prisma.photo.deleteMany();
     await prisma.activityAssignment.deleteMany();
@@ -356,5 +357,63 @@ describe('LAPRO Backend Constitution & Functional API Integration Tests', () => 
       .set('Authorization', `Bearer ${adminToken7208}`);
     expect(zipRes.status).toBe(200);
     expect(zipRes.headers['content-type']).toContain('application/zip');
+  });
+
+  it('supports admin setting worker username/password for mobile login and single-use mobile Google bridge', async () => {
+    const createUserRes = await request(app)
+      .post('/api/v1/admin/users')
+      .set('Authorization', `Bearer ${adminToken7208}`)
+      .send({
+        googleEmail: 'petugas.baru@gmail.com',
+        name: 'Petugas Baru',
+        username: 'petugas_baru',
+        password: 'Password123',
+        role: 'field_worker',
+        mitraId: '7208-M099',
+        isActive: true,
+      });
+    expect(createUserRes.status).toBe(201);
+    expect(createUserRes.body.data.username).toBe('petugas_baru');
+    expect(createUserRes.body.data.hasPassword).toBe(true);
+    expect(createUserRes.body.data.passwordHash).toBeUndefined();
+
+    const badPassRes = await request(app).post('/api/v1/auth/login').send({
+      username: 'petugas_baru',
+      password: 'WrongPassword',
+      platform: 'android',
+      deviceIdentifier: 'android-1',
+    });
+    expect(badPassRes.status).toBe(401);
+
+    const goodPassRes = await request(app).post('/api/v1/auth/login').send({
+      username: 'petugas_baru',
+      password: 'Password123',
+      platform: 'android',
+      deviceIdentifier: 'android-1',
+    });
+    expect(goodPassRes.status).toBe(200);
+    expect(goodPassRes.body.data.user.role).toBe('field_worker');
+    expect(goodPassRes.body.data.accessToken).toBeTruthy();
+
+    // Mobile Google bridge: poll pending -> complete -> poll returns tokens once -> second poll returns 410
+    const attemptId = 'a'.repeat(40);
+    const pendingRes = await request(app).get(`/api/v1/auth/mobile-google/poll?attemptId=${attemptId}`);
+    expect(pendingRes.status).toBe(200);
+    expect(pendingRes.body.data.status).toBe('pending');
+
+    const completeRes = await request(app).post('/api/v1/auth/mobile-google/complete').send({
+      attemptId,
+      idToken: 'google-token-worker-7208',
+      deviceName: 'Pixel Bridge',
+    });
+    expect(completeRes.status).toBe(200);
+
+    const authPollRes = await request(app).get(`/api/v1/auth/mobile-google/poll?attemptId=${attemptId}`);
+    expect(authPollRes.status).toBe(200);
+    expect(authPollRes.body.data.status).toBe('authenticated');
+    expect(authPollRes.body.data.accessToken).toBeTruthy();
+
+    const replayPollRes = await request(app).get(`/api/v1/auth/mobile-google/poll?attemptId=${attemptId}`);
+    expect(replayPollRes.status).toBe(410);
   });
 });

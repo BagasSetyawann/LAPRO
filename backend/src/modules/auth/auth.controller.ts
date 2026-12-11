@@ -21,6 +21,34 @@ export const authController = {
     }
   },
 
+  async passwordLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authService.loginWithPassword(req.body);
+      sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async mobileGoogleComplete(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await authService.completeMobileGoogle(req.body);
+      sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async mobileGooglePoll(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const attemptId = String(req.query.attemptId || '');
+      const result = await authService.pollMobileGoogle(attemptId);
+      sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async devConfig(_req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const result = await authService.getDevConfig();
