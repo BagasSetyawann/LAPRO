@@ -29,7 +29,7 @@ jobs:
 
       - name: Build Release APK
         working-directory: mobile
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=API_BASE_URL=https://lapro7208.vercel.app/api/v1
         # Jika aplikasi Flutter Anda butuh URL backend saat build, ganti baris di atas menjadi:
         # run: flutter build apk --release --dart-define=API_BASE_URL=https://URL-BACKEND-ANDA.vercel.app
 
