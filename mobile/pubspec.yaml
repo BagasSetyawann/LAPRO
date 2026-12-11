@@ -1,0 +1,28 @@
+name: lapro_mobile
+description: "LAPRO — Aplikasi Lapangan Dokumentasi Kegiatan Produksi BPS Kabupaten Parigi Moutong."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  geolocator: ^13.0.4
+  image_picker: ^1.2.4
+  shared_preferences: ^2.5.6
+  crypto: ^3.0.7
+  uuid: ^4.6.0
+  intl: ^0.20.3
+  path: ^1.9.1
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

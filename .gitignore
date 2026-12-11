@@ -1,0 +1,27 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment & cloud secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# Local tool state & private dev storage
+.neon
+backend/.neon
+backend/storage/
+frontend/.taste-skill/
+
+# Flutter build & tool artifacts
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/android/.gradle/
+mobile/android/local.properties
+*.apk
+*.aab
+*.log

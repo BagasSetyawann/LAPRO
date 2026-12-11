@@ -1,0 +1,211 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import '../data/models.dart';
+import 'constants.dart';
+import 'token_storage.dart';
+
+class ApiException implements Exception {
+  ApiException(this.statusCode, this.message);
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => '[$statusCode] $message';
+}
+
+class LaproApiClient {
+  LaproApiClient({
+    required this.tokenStorage,
+    http.Client? httpClient,
+  }) : _client = httpClient ?? http.Client();
+
+  final TokenStorage tokenStorage;
+  final http.Client _client;
+
+  Future<String> getBaseUrl() async {
+    return (await tokenStorage.getBaseUrl()) ?? LaproConstants.defaultApiBaseUrl;
+  }
+
+  Future<Map<String, dynamic>> getAuthConfig() async {
+    final base = await getBaseUrl();
+    final res = await _client.get(Uri.parse('$base/auth/config'));
+    return _decodeEnvelope(res) as Map<String, dynamic>;
+  }
+
+  Future<LaproUser> loginWithGoogleToken(String idToken) async {
+    final base = await getBaseUrl();
+    final res = await _client.post(
+      Uri.parse('$base/auth/google'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'idToken': idToken,
+        'platform': 'android',
+        'deviceIdentifier': 'android-${Platform.localHostname}',
+        'deviceName': 'Android LAPRO Field App',
+      }),
+    );
+    final data = _decodeEnvelope(res) as Map<String, dynamic>;
+    final user = LaproUser.fromJson(data['user'] as Map<String, dynamic>);
+    await tokenStorage.saveSession(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+      user: user,
+    );
+    return user;
+  }
+
+  Future<LaproUser> devLogin(String email) async {
+    final base = await getBaseUrl();
+    final res = await _client.post(
+      Uri.parse('$base/auth/dev-login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'email': email,
+        'platform': 'android',
+        'deviceIdentifier': 'android-dev-unit',
+        'deviceName': 'Android Development Emulator',
+      }),
+    );
+    final data = _decodeEnvelope(res) as Map<String, dynamic>;
+    final user = LaproUser.fromJson(data['user'] as Map<String, dynamic>);
+    await tokenStorage.saveSession(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+      user: user,
+    );
+    return user;
+  }
+
+  Future<void> logout() async {
+    try {
+      await _authorizedPost('/auth/logout', {});
+    } catch (_) {}
+    await tokenStorage.clearSession();
+  }
+
+  Future<List<ActivityModel>> fetchAssignedActivities() async {
+    final data = await _authorizedGet('/activities') as List<dynamic>;
+    return data
+        .map((e) => ActivityModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> initiatePhotoUpload(OfflinePhotoRecord record) async {
+    final data = await _authorizedPost('/photos/initiate', {
+      'id': record.id,
+      'activityId': record.activityId,
+      'latitude': record.latitude,
+      'longitude': record.longitude,
+      'gpsAccuracy': record.gpsAccuracy,
+      'capturedAt': record.capturedAtIso,
+      'deviceTimezone': record.deviceTimezone,
+      'deviceIdentifier': record.deviceIdentifier,
+      'fileHash': record.fileHash,
+      'fileSize': record.fileSize,
+      'mimeType': 'image/jpeg',
+      'metadata': {
+        'isMockLocation': record.isMockLocation,
+        'gpsAccuracyWarning':
+            record.gpsAccuracy > LaproConstants.gpsAccuracyWarningMeters,
+      },
+    });
+    return data as Map<String, dynamic>;
+  }
+
+  Future<void> uploadFileToPresignedUrl(String url, File file) async {
+    final bytes = await file.readAsBytes();
+    final res = await _client.put(
+      Uri.parse(url),
+      headers: {'Content-Type': 'image/jpeg'},
+      body: bytes,
+    );
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiException(res.statusCode, 'Gagal mengunggah berkas ke object storage');
+    }
+  }
+
+  Future<Map<String, dynamic>> completePhotoUpload(String photoId) async {
+    final data = await _authorizedPost('/photos/$photoId/complete', {});
+    return data as Map<String, dynamic>;
+  }
+
+  Future<dynamic> _authorizedGet(String path) async {
+    return _withAuthRetry((token, base) {
+      return _client.get(
+        Uri.parse('$base$path'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+    });
+  }
+
+  Future<dynamic> _authorizedPost(String path, Map<String, dynamic> body) async {
+    return _withAuthRetry((token, base) {
+      return _client.post(
+        Uri.parse('$base$path'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+    });
+  }
+
+  Future<dynamic> _withAuthRetry(
+    Future<http.Response> Function(String token, String base) send,
+  ) async {
+    final base = await getBaseUrl();
+    var token = await tokenStorage.getAccessToken();
+    if (token == null) {
+      throw ApiException(401, 'Sesi login belum tersedia');
+    }
+
+    var res = await send(token, base);
+    if (res.statusCode == 401) {
+      final refreshed = await _tryRefresh(base);
+      if (refreshed) {
+        token = await tokenStorage.getAccessToken();
+        if (token != null) {
+          res = await send(token, base);
+        }
+      }
+    }
+    return _decodeEnvelope(res);
+  }
+
+  Future<bool> _tryRefresh(String base) async {
+    final refreshToken = await tokenStorage.getRefreshToken();
+    if (refreshToken == null) return false;
+    final res = await _client.post(
+      Uri.parse('$base/auth/refresh'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refreshToken': refreshToken}),
+    );
+    if (res.statusCode != 200) {
+      await tokenStorage.clearSession();
+      return false;
+    }
+    final data = _decodeEnvelope(res) as Map<String, dynamic>;
+    final user = LaproUser.fromJson(data['user'] as Map<String, dynamic>);
+    await tokenStorage.saveSession(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+      user: user,
+    );
+    return true;
+  }
+
+  dynamic _decodeEnvelope(http.Response res) {
+    final Map<String, dynamic> json =
+        jsonDecode(res.body) as Map<String, dynamic>;
+    if (res.statusCode >= 200 && res.statusCode < 300 && json['success'] == true) {
+      return json['data'];
+    }
+    final err = json['error'] as Map<String, dynamic>?;
+    throw ApiException(
+      res.statusCode,
+      (err?['message'] as String?) ?? 'Permintaan ke server gagal (${res.statusCode})',
+    );
+  }
+}

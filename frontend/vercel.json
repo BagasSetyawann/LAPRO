@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/landing.html",
+      "destination": "/landing.html"
+    },
+    {
+      "source": "/privacy.html",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms.html",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/((?!assets/|fonts/|favicon\\.svg|share\\.jpg).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

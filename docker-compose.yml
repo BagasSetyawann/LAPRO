@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lapro-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bagaz6645}
+      POSTGRES_DB: ${POSTGRES_DB:-lapro}
+    ports:
+      - "5432:5432"
+    volumes:
+      - lapro_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lapro"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: lapro-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - lapro_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: lapro-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-lapro_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-lapro_minio_secret_123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - lapro_minio:/data
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: lapro-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 4;
+      mc alias set lapro http://minio:9000 ${MINIO_ROOT_USER:-lapro_minio} ${MINIO_ROOT_PASSWORD:-lapro_minio_secret_123};
+      mc mb -p lapro/${S3_BUCKET:-lapro-photos} || true;
+      mc anonymous set none lapro/${S3_BUCKET:-lapro-photos};
+      exit 0;
+      "
+
+volumes:
+  lapro_pgdata:
+  lapro_redis:
+  lapro_minio:

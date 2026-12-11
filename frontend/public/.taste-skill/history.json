@@ -1,0 +1,21 @@
+{
+ "palettes": [],
+ "types": [],
+ "dealt": [
+  "funnel",
+  "gabarito",
+  "urbanist"
+ ],
+ "moments": [
+  {
+   "id": "counter-rolls",
+   "at": "2026-12-11T00:27:27.526Z",
+   "seed": "f716023d"
+  },
+  {
+   "id": "liquid-type",
+   "at": "2026-12-11T00:41:19.258Z",
+   "seed": "0b43ec5f"
+  }
+ ]
+}

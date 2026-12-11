@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  field_worker
+  admin_kabupaten
+}
+
+enum ActivityStatus {
+  draft
+  active
+  closed
+  cancelled
+}
+
+enum UploadStatus {
+  initiated
+  uploaded
+  failed
+}
+
+enum VerificationStatus {
+  pending
+  accepted
+  rejected
+}
+
+model User {
+  id          String    @id @default(uuid()) @db.Uuid
+  googleSub   String?   @unique @map("google_sub") @db.VarChar(191)
+  googleEmail String    @unique @map("google_email") @db.VarChar(255)
+  name        String    @db.VarChar(255)
+  role        UserRole  @default(field_worker)
+  mitraId     String?   @map("mitra_id") @db.VarChar(64)
+  satkerCode  String    @map("satker_code") @db.VarChar(16)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  createdActivities  Activity[]           @relation("ActivityCreator")
+  assignments        ActivityAssignment[] @relation("AssignedWorker")
+  grantedAssignments ActivityAssignment[] @relation("AssignmentAdmin")
+  photos             Photo[]              @relation("PhotoWorker")
+  reviews            PhotoReview[]        @relation("PhotoReviewer")
+  deviceSessions     DeviceSession[]
+  auditLogs          AuditLog[]
+  syncBatches        SyncBatch[]
+
+  @@index([satkerCode, role])
+  @@map("users")
+}
+
+model Activity {
+  id           String         @id @default(uuid()) @db.Uuid
+  activityCode String         @unique @map("activity_code") @db.VarChar(64)
+  name         String         @db.VarChar(255)
+  description  String?        @db.Text
+  startDate    DateTime       @map("start_date") @db.Date
+  endDate      DateTime       @map("end_date") @db.Date
+  satkerCode   String         @map("satker_code") @db.VarChar(16)
+  status       ActivityStatus @default(draft)
+  createdBy    String         @map("created_by") @db.Uuid
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  deletedAt    DateTime?      @map("deleted_at")
+
+  creator     User                 @relation("ActivityCreator", fields: [createdBy], references: [id])
+  assignments ActivityAssignment[]
+  photos      Photo[]
+
+  @@index([satkerCode, status])
+  @@map("activities")
+}
+
+model ActivityAssignment {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  activityId String    @map("activity_id") @db.Uuid
+  assignedBy String    @map("assigned_by") @db.Uuid
+  assignedAt DateTime  @default(now()) @map("assigned_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  user     User     @relation("AssignedWorker", fields: [userId], references: [id])
+  activity Activity @relation(fields: [activityId], references: [id])
+  assigner User     @relation("AssignmentAdmin", fields: [assignedBy], references: [id])
+
+  @@index([activityId, revokedAt])
+  @@index([userId, revokedAt])
+  @@map("activity_assignments")
+}
+
+model Photo {
+  id                 String             @id @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  activityId         String             @map("activity_id") @db.Uuid
+  originalKey        String             @map("original_key") @db.VarChar(512)
+  watermarkedKey     String             @map("watermarked_key") @db.VarChar(512)
+  thumbnailKey       String?            @map("thumbnail_key") @db.VarChar(512)
+  latitude           Float              @db.DoublePrecision
+  longitude          Float              @db.DoublePrecision
+  gpsAccuracy        Float              @map("gps_accuracy") @db.DoublePrecision
+  capturedAt         DateTime           @map("captured_at")
+  serverReceivedAt   DateTime?          @map("server_received_at")
+  deviceTimezone     String             @map("device_timezone") @db.VarChar(64)
+  deviceIdentifier   String             @map("device_identifier") @db.VarChar(191)
+  fileHash           String             @map("file_hash") @db.VarChar(128)
+  fileSize           Int                @map("file_size")
+  mimeType           String             @map("mime_type") @db.VarChar(64)
+  uploadStatus       UploadStatus       @default(initiated) @map("upload_status")
+  verificationStatus VerificationStatus @default(pending) @map("verification_status")
+  metadata           Json               @default("{}") @db.JsonB
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  user     User          @relation("PhotoWorker", fields: [userId], references: [id])
+  activity Activity      @relation(fields: [activityId], references: [id])
+  reviews  PhotoReview[]
+
+  @@index([activityId, verificationStatus])
+  @@index([userId, uploadStatus])
+  @@index([capturedAt])
+  @@map("photos")
+}
+
+model PhotoReview {
+  id         String             @id @default(uuid()) @db.Uuid
+  photoId    String             @map("photo_id") @db.Uuid
+  reviewerId String             @map("reviewer_id") @db.Uuid
+  status     VerificationStatus
+  notes      String?            @db.Text
+  reviewedAt DateTime           @default(now()) @map("reviewed_at")
+
+  photo    Photo @relation(fields: [photoId], references: [id])
+  reviewer User  @relation("PhotoReviewer", fields: [reviewerId], references: [id])
+
+  @@index([photoId, reviewedAt])
+  @@map("photo_reviews")
+}
+
+model DeviceSession {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash") @db.VarChar(128)
+  deviceIdentifier String    @map("device_identifier") @db.VarChar(191)
+  deviceName       String    @map("device_name") @db.VarChar(191)
+  platform         String    @db.VarChar(32)
+  lastActiveAt     DateTime  @default(now()) @map("last_active_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, revokedAt])
+  @@index([refreshTokenHash])
+  @@map("device_sessions")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String   @db.VarChar(128)
+  entityType String   @map("entity_type") @db.VarChar(64)
+  entityId   String   @map("entity_id") @db.VarChar(64)
+  metadata   Json     @default("{}") @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SyncBatch {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  totalItems   Int       @default(0) @map("total_items")
+  successItems Int       @default(0) @map("success_items")
+  failedItems  Int       @default(0) @map("failed_items")
+  status       String    @db.VarChar(32)
+  startedAt    DateTime  @default(now()) @map("started_at")
+  completedAt  DateTime? @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, startedAt])
+  @@map("sync_batches")
+}
