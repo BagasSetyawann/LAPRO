@@ -8,11 +8,14 @@ class LaproConstants {
       '876815187833-r19le30lekeov11g3q2nlhgkohgeik9k.apps.googleusercontent.com';
 
   // Default 10.0.2.2 mengarah ke host laptop saat dijalankan di Android Emulator
-  static const String defaultApiBaseUrl = 'https://lapro7208.vercel.app/api/v1';
-<<<<<<< HEAD
-  static const String defaultWebFrontendUrl = 'https://lapro-iota.vercel.app';
-=======
->>>>>>> bc25d1894f7f6b3d78deba22c073caf0f18460ca
+  static const String defaultApiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://lapro7208.vercel.app/api/v1',
+  );
+  static const String defaultWebFrontendUrl = String.fromEnvironment(
+    'WEB_FRONTEND_URL',
+    defaultValue: 'https://lapro-iota.vercel.app',
+  );
 
   // Ambang peringatan akurasi GPS (meter)
   static const double gpsAccuracyWarningMeters = 30.0;
