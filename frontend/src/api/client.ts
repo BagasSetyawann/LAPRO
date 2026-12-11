@@ -3,7 +3,7 @@ import { useAuthStore } from '../stores/authStore';
 import { ApiEnvelope, AuthUser } from '../types/api';
 
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
+  import.meta.env.VITE_API_BASE_URL || 'https://lapro7208.vercel.app';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
