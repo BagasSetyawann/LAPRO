@@ -5,7 +5,7 @@
   "description": "LAPRO Backend API (Node.js + Express + TypeScript + Prisma + BullMQ + S3)",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc --noEmit && tsc",
+    "build": "prisma generate && tsc --noEmit && tsc",
     "typecheck": "tsc --noEmit",
     "start": "node dist/src/server.js",
     "prisma:generate": "prisma generate",
