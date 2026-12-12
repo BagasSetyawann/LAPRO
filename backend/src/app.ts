@@ -14,6 +14,10 @@ import {
 import { authController } from './modules/auth/auth.controller';
 import { authRoutes } from './modules/auth/auth.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
+import {
+  adminHonorariumRoutes,
+  workerHonorariumRoutes,
+} from './modules/honorarium/honorarium.routes';
 import { photosController } from './modules/photos/photos.controller';
 import { adminPhotoRoutes, workerPhotoRoutes } from './modules/photos/photos.routes';
 import { mapPointsQuerySchema } from './modules/photos/photos.schema';
@@ -71,12 +75,14 @@ export function createApp() {
   api.get('/activities/:id/photos', authenticate, photosController.listWorker);
   api.use('/activities', workerActivityRoutes);
   api.use('/photos', workerPhotoRoutes);
+  api.use('/honorarium', workerHonorariumRoutes);
   api.get('/sync/status', authenticate, photosController.syncStatus);
 
   // Admin Kabupaten Endpoints (Auth + Role + Satker Scope)
   api.use('/admin/dashboard', dashboardRoutes);
   api.use('/admin/activities', adminActivityRoutes);
   api.use('/admin/users', adminUserRoutes);
+  api.use('/admin/honorarium', adminHonorariumRoutes);
   api.use('/admin/photos', adminPhotoRoutes);
   api.post(
     '/admin/photos/:id/review',

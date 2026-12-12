@@ -22,6 +22,7 @@ export const usersRepository = {
               { googleEmail: { contains: params.search, mode: 'insensitive' } },
               { username: { contains: params.search, mode: 'insensitive' } },
               { mitraId: { contains: params.search, mode: 'insensitive' } },
+              { honorSheetName: { contains: params.search, mode: 'insensitive' } },
             ],
           }
         : {}),
@@ -69,6 +70,7 @@ export const usersRepository = {
     name: string;
     role: UserRole;
     mitraId: string | null;
+    honorSheetName: string | null;
     satkerCode: string;
     isActive: boolean;
   }) {
@@ -80,6 +82,7 @@ export const usersRepository = {
     data: Partial<{
       name: string;
       mitraId: string | null;
+      honorSheetName: string | null;
       username: string | null;
       passwordHash: string | null;
       role: UserRole;

@@ -12,6 +12,7 @@ import {
   Menu,
   Settings,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useLogout } from '../api/hooks';
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/activities', label: 'Manajemen Kegiatan', icon: ClipboardList },
   { to: '/users', label: 'Manajemen Petugas', icon: Users },
+  { to: '/honorarium', label: 'Honorarium Mitra', icon: Wallet },
   { to: '/photos', label: 'Dokumentasi', icon: Camera },
   { to: '/reviews', label: 'Pemeriksaan', icon: CheckSquare },
   { to: '/map', label: 'Peta Dokumentasi', icon: MapPin },

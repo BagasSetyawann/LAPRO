@@ -44,6 +44,7 @@ export const userCreateFormSchema = z.object({
   name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter').max(255),
   role: z.enum(['field_worker', 'admin_kabupaten']),
   mitraId: z.string().max(64).optional(),
+  honorSheetName: z.string().max(255).optional(),
   username: optionalUsernameSchema,
   password: optionalPasswordSchema,
   isActive: z.boolean(),
@@ -52,7 +53,25 @@ export const userCreateFormSchema = z.object({
 export const userCredentialFormSchema = z.object({
   username: optionalUsernameSchema,
   mitraId: z.string().max(64).optional(),
+  honorSheetName: z.string().max(255).optional(),
   password: optionalPasswordSchema,
+});
+
+export const honorariumConfigFormSchema = z.object({
+  publishedSheetBaseUrl: z
+    .string()
+    .trim()
+    .url('Masukkan URL Google Spreadsheet yang valid')
+    .refine(
+      (u) => u.startsWith('https://docs.google.com/spreadsheets/'),
+      'URL harus dimulai dengan https://docs.google.com/spreadsheets/',
+    ),
+  monthlyLimit: z.coerce
+    .number()
+    .int('Batas honor harus berupa angka bulat')
+    .min(0, 'Batas honor tidak boleh negatif')
+    .max(100000000, 'Batas honor maksimal Rp 100.000.000'),
+  activeYear: z.coerce.number().int().min(2020).max(2100),
 });
 
 export const reviewFormSchema = z

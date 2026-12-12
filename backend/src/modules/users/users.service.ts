@@ -15,6 +15,7 @@ function sanitizeUser(u: User) {
     name: u.name,
     role: u.role,
     mitraId: u.mitraId,
+    honorSheetName: u.honorSheetName,
     satkerCode: u.satkerCode,
     isActive: u.isActive,
     createdAt: u.createdAt,
@@ -71,6 +72,7 @@ export const usersService = {
       name: input.name.trim(),
       role: input.role,
       mitraId: input.mitraId?.trim() || null,
+      honorSheetName: input.honorSheetName?.trim() || null,
       satkerCode,
       isActive: input.isActive,
     });
@@ -124,6 +126,9 @@ export const usersService = {
     const updated = await usersRepository.update(target.id, {
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
       ...(input.mitraId !== undefined ? { mitraId: input.mitraId?.trim() || null } : {}),
+      ...(input.honorSheetName !== undefined
+        ? { honorSheetName: input.honorSheetName?.trim() || null }
+        : {}),
       ...(nextUsername !== undefined ? { username: nextUsername } : {}),
       ...(nextPasswordHash !== undefined ? { passwordHash: nextPasswordHash } : {}),
       ...(input.role !== undefined ? { role: input.role } : {}),
@@ -148,6 +153,7 @@ export const usersService = {
         name: input.name,
         username: nextUsername,
         mitraId: input.mitraId,
+        honorSheetName: input.honorSheetName,
         isActive: input.isActive,
         passwordUpdated: Boolean(nextPasswordHash),
       },

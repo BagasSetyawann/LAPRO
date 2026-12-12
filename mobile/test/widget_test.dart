@@ -194,4 +194,62 @@ void main() {
 
     await tempDir.delete(recursive: true);
   });
+
+  test('formatIdr and LaproApiClient.fetchMyHonorarium format and decode worker honorarium', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'jwt-access-1',
+      'lapro_refresh_token': 'jwt-refresh-1',
+    });
+
+    expect(formatIdr(3108000), 'Rp 3.108.000');
+    expect(formatIdr(0), 'Rp 0');
+    expect(formatIdr(-159000), '-Rp 159.000');
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/honorarium/me')) {
+        expect(req.url.queryParameters['month'], 'APRIL 2026');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'month': 'APRIL 2026',
+              'year': 2026,
+              'monthlyLimit': 3108000,
+              'availableMonths': ['JANUARI 2026', 'FEBRUARI 2026', 'MARET 2026', 'APRIL 2026'],
+              'matched': true,
+              'sheetError': null,
+              'record': {
+                'nama': 'Sueb',
+                'totalHonor': 832000,
+                'totalKegiatan': 2,
+                'status': 'AMAN',
+                'remainingQuota': 2276000,
+                'excessAmount': 0,
+                'activities': [
+                  {
+                    'name': 'KSA PADI',
+                    'volume': 4,
+                    'nominal': 440000,
+                    'honorPerActivity': 110000,
+                  },
+                ],
+              },
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final api = LaproApiClient(tokenStorage: TokenStorage(), httpClient: mockHttp);
+    final res = await api.fetchMyHonorarium(month: 'APRIL 2026');
+
+    expect(res.matched, isTrue);
+    expect(res.nama, 'Sueb');
+    expect(res.totalHonor, 832000);
+    expect(res.status, 'AMAN');
+    expect(res.availableMonths, contains('APRIL 2026'));
+    expect(res.activities.first.name, 'KSA PADI');
+  });
 }

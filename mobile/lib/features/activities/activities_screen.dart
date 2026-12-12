@@ -5,6 +5,7 @@ import '../../data/local_database.dart';
 import '../../data/models.dart';
 import '../../workers/sync_worker.dart';
 import '../camera_watermark/camera_capture_screen.dart';
+import '../honorarium/honorarium_screen.dart';
 import '../sync_queue/sync_queue_screen.dart';
 
 class ActivitiesScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class ActivitiesScreen extends StatefulWidget {
 }
 
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
+  int _currentTab = 0;
   List<ActivityModel> _activities = [];
   int _pendingCount = 0;
   bool _loading = true;
@@ -105,7 +107,10 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Penugasan Lapangan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            Text(
+              _currentTab == 0 ? 'Penugasan Lapangan' : 'Honorarium Bulanan',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
             Text(
               '${widget.user.name} · Satker ${widget.user.satkerCode}',
               style: const TextStyle(fontSize: 11, color: Color(0xFF424A45)),
@@ -132,108 +137,133 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadData,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (_offlineNotice)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFF59E0B)),
-                ),
-                child: const Text(
-                  'Mode Offline Aktif: Menampilkan penugasan tersimpan lokal. Foto tetap bisa diambil dan masuk antrean.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
-                ),
-              ),
-            if (_loading && _activities.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_activities.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFD4DAD6)),
-                ),
-                child: const Text(
-                  'Belum ada kegiatan aktif yang ditugaskan kepada Anda.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13, color: Color(0xFF424A45)),
-                ),
-              )
-            else
-              ..._activities.map(
-                (act) => Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFD4DAD6)),
+      body: IndexedStack(
+        index: _currentTab,
+        children: [
+          RefreshIndicator(
+            onRefresh: _loadData,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (_offlineNotice)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: const Text(
+                      'Mode Offline Aktif: Menampilkan penugasan tersimpan lokal. Foto tetap bisa diambil dan masuk antrean.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                if (_loading && _activities.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_activities.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFD4DAD6)),
+                    ),
+                    child: const Text(
+                      'Belum ada kegiatan aktif yang ditugaskan kepada Anda.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, color: Color(0xFF424A45)),
+                    ),
+                  )
+                else
+                  ..._activities.map(
+                    (act) => Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFD4DAD6)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            act.activityCode,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0066A1),
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                act.activityCode,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF0066A1),
+                                ),
+                              ),
+                              Chip(
+                                label: Text(act.status, style: const TextStyle(fontSize: 11)),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ],
                           ),
-                          Chip(
-                            label: Text(act.status, style: const TextStyle(fontSize: 11)),
-                            visualDensity: VisualDensity.compact,
+                          const SizedBox(height: 4),
+                          Text(
+                            act.name,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          ),
+                          if (act.description != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              act.description!,
+                              style: const TextStyle(fontSize: 12, color: Color(0xFF424A45)),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          Text(
+                            'Periode: ${act.startDate} s.d. ${act.endDate} · Foto saya: ${act.myPhotoCount}',
+                            style: const TextStyle(fontSize: 11, color: Color(0xFF424A45)),
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: act.status == 'active' ? () => _openCapture(act) : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0066A1),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(42),
+                            ),
+                            icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                            label: const Text('Ambil Foto (Kamera Internal)'),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        act.name,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                      if (act.description != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          act.description!,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF424A45)),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Text(
-                        'Periode: ${act.startDate} s.d. ${act.endDate} · Foto saya: ${act.myPhotoCount}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF424A45)),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton.icon(
-                        onPressed: act.status == 'active' ? () => _openCapture(act) : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0066A1),
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(42),
-                        ),
-                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                        label: const Text('Ambil Foto (Kamera Internal)'),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
+          HonorariumScreen(
+            user: widget.user,
+            apiClient: widget.apiClient,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentTab,
+        onDestinationSelected: (idx) => setState(() => _currentTab = idx),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.assignment_outlined),
+            selectedIcon: Icon(Icons.assignment),
+            label: 'Penugasan',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet),
+            label: 'Honorarium',
+          ),
+        ],
       ),
     );
   }

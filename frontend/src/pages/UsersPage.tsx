@@ -23,6 +23,7 @@ export function UsersPage() {
     name: '',
     role: 'field_worker' as UserRole,
     mitraId: '',
+    honorSheetName: '',
     username: '',
     password: '',
     isActive: true,
@@ -30,7 +31,12 @@ export function UsersPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [credTarget, setCredTarget] = useState<ManagedUser | null>(null);
-  const [credForm, setCredForm] = useState({ username: '', mitraId: '', password: '' });
+  const [credForm, setCredForm] = useState({
+    username: '',
+    mitraId: '',
+    honorSheetName: '',
+    password: '',
+  });
   const [credError, setCredError] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -46,6 +52,7 @@ export function UsersPage() {
       await createMutation.mutateAsync({
         ...parsed.data,
         mitraId: parsed.data.mitraId?.trim() || undefined,
+        honorSheetName: parsed.data.honorSheetName?.trim() || undefined,
         username: parsed.data.username?.trim() || undefined,
         password: parsed.data.password?.trim() || undefined,
       });
@@ -55,6 +62,7 @@ export function UsersPage() {
         name: '',
         role: 'field_worker',
         mitraId: '',
+        honorSheetName: '',
         username: '',
         password: '',
         isActive: true,
@@ -69,6 +77,7 @@ export function UsersPage() {
     setCredForm({
       username: u.username || '',
       mitraId: u.mitraId || '',
+      honorSheetName: u.honorSheetName || '',
       password: '',
     });
     setCredError(null);
@@ -91,6 +100,7 @@ export function UsersPage() {
         payload: {
           username: parsed.data.username?.trim() || null,
           mitraId: parsed.data.mitraId?.trim() || null,
+          honorSheetName: parsed.data.honorSheetName?.trim() || null,
           ...(parsed.data.password && parsed.data.password.trim().length > 0
             ? { password: parsed.data.password.trim() }
             : {}),
@@ -164,7 +174,14 @@ export function UsersPage() {
                 <tbody className="divide-y divide-[#d4dad6]">
                   {users?.map((u) => (
                     <tr key={u.id} className="hover:bg-[#f6f7f5]/60">
-                      <td className="py-3 px-4 font-medium">{u.name}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium">{u.name}</div>
+                        {u.honorSheetName && (
+                          <div className="text-[10px] text-[#424a45]">
+                            Sheet Honor: {u.honorSheetName}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-3 px-4 font-mono-tabular text-[#0066a1]">
                         {u.username || '-'}
                       </td>
@@ -250,6 +267,18 @@ export function UsersPage() {
                   type="text"
                   value={formState.name}
                   onChange={(e) => setFormState({ ...formState, name: e.target.value })}
+                  className="w-full rounded-lg border border-[#d4dad6] px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">
+                  Nama di Spreadsheet Honor (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={formState.honorSheetName}
+                  onChange={(e) => setFormState({ ...formState, honorSheetName: e.target.value })}
+                  placeholder="Isi jika ejaan nama di sheet honor berbeda"
                   className="w-full rounded-lg border border-[#d4dad6] px-3 py-2"
                 />
               </div>
@@ -355,6 +384,18 @@ export function UsersPage() {
                   onChange={(e) => setCredForm({ ...credForm, mitraId: e.target.value })}
                   placeholder="7208-M001"
                   className="w-full rounded-lg border border-[#d4dad6] px-3 py-2 font-mono-tabular"
+                />
+              </div>
+              <div>
+                <label className="block font-medium mb-1">
+                  Nama di Spreadsheet Honor (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={credForm.honorSheetName}
+                  onChange={(e) => setCredForm({ ...credForm, honorSheetName: e.target.value })}
+                  placeholder="Samakan dengan kolom NAMA di Google Sheet"
+                  className="w-full rounded-lg border border-[#d4dad6] px-3 py-2"
                 />
               </div>
               <div>

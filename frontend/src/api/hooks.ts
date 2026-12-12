@@ -3,10 +3,12 @@ import { useAuthStore } from '../stores/authStore';
 import {
   ActivityItem,
   ActivityStatus,
+  AdminHonorariumResponse,
   AdminPhotoItem,
   ApiEnvelope,
   AuthUser,
   DashboardData,
+  HonorariumConfigData,
   ManagedUser,
   MapPoint,
   ReportSummary,
@@ -210,6 +212,7 @@ export function useCreateUser() {
       name: string;
       role: UserRole;
       mitraId?: string;
+      honorSheetName?: string;
       username?: string;
       password?: string;
       isActive: boolean;
@@ -220,6 +223,7 @@ export function useCreateUser() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
     },
   });
 }
@@ -235,6 +239,7 @@ export function useUpdateUser() {
       payload: Partial<{
         name: string;
         mitraId: string | null;
+        honorSheetName: string | null;
         username: string | null;
         password: string;
         isActive: boolean;
@@ -247,6 +252,7 @@ export function useUpdateUser() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
     },
   });
 }
@@ -344,6 +350,52 @@ export function useReports(filters: {
         params: { ...filters, format: 'json' },
       });
       return res.data.data;
+    },
+  });
+}
+
+export function useAdminHonorarium(month?: string, refreshTick = 0) {
+  return useQuery({
+    queryKey: ['admin-honorarium', month || 'default', refreshTick],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiEnvelope<AdminHonorariumResponse>>('/admin/honorarium', {
+        params: {
+          ...(month ? { month } : {}),
+          ...(refreshTick > 0 ? { refresh: 'true' } : {}),
+        },
+      });
+      return res.data.data;
+    },
+  });
+}
+
+export function useHonorariumConfig() {
+  return useQuery({
+    queryKey: ['admin-honorarium-config'],
+    queryFn: async () => {
+      const res = await apiClient.get<ApiEnvelope<HonorariumConfigData>>('/admin/honorarium/config');
+      return res.data.data;
+    },
+  });
+}
+
+export function useUpdateHonorariumConfig() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      publishedSheetBaseUrl: string;
+      monthlyLimit: number;
+      activeYear: number;
+    }) => {
+      const res = await apiClient.put<ApiEnvelope<HonorariumConfigData>>(
+        '/admin/honorarium/config',
+        payload,
+      );
+      return res.data.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-honorarium-config'] });
+      void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
     },
   });
 }

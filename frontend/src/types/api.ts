@@ -9,6 +9,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   mitraId: string | null;
+  honorSheetName: string | null;
   satkerCode: string;
   satkerName: string;
   isActive: boolean;
@@ -97,6 +98,7 @@ export interface ManagedUser {
   name: string;
   role: UserRole;
   mitraId: string | null;
+  honorSheetName: string | null;
   satkerCode: string;
   isActive: boolean;
   createdAt: string;
@@ -212,4 +214,58 @@ export interface ReportSummary {
     verificationStatus: VerificationStatus;
     lastReviewNote: string | null;
   }>;
+}
+
+export interface HonorariumActivityItem {
+  name: string;
+  volume: number;
+  nominal: number;
+  honorPerActivity: number;
+}
+
+export interface HonorariumConfigData {
+  satkerCode: string;
+  publishedSheetBaseUrl: string;
+  monthlyLimit: number;
+  activeYear: number;
+  monthGids: Record<string, string>;
+}
+
+export interface AdminHonorariumMitraItem {
+  nama: string;
+  email: string | null;
+  totalHonor: number;
+  totalKegiatan: number;
+  status: 'AMAN' | 'MELEBIHI';
+  remainingQuota: number;
+  excessAmount: number;
+  activities: HonorariumActivityItem[];
+  linkedUser: {
+    id: string;
+    name: string;
+    googleEmail: string;
+    mitraId: string | null;
+    honorSheetName: string | null;
+  } | null;
+}
+
+export interface AdminHonorariumSummary {
+  totalMitra: number;
+  activeMitra: number;
+  totalBudget: number;
+  averageHonor: number;
+  exceedingCount: number;
+  safeCount: number;
+  linkedAccountCount: number;
+}
+
+export interface AdminHonorariumResponse {
+  month: string;
+  year: number;
+  monthlyLimit: number;
+  isFutureMonth: boolean;
+  availableMonths: Array<{ key: string; isFuture: boolean }>;
+  summary: AdminHonorariumSummary;
+  items: AdminHonorariumMitraItem[];
+  sheetError: string | null;
 }

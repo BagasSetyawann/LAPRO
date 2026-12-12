@@ -2,6 +2,7 @@ import { ReactElement } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { HonorariumPage } from './pages/HonorariumPage';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { PhotosPage } from './pages/PhotosPage';
@@ -53,6 +54,14 @@ export default function App() {
         element={
           <RequireAdmin>
             <UsersPage />
+          </RequireAdmin>
+        }
+      />
+      <Route
+        path="/honorarium"
+        element={
+          <RequireAdmin>
+            <HonorariumPage />
           </RequireAdmin>
         }
       />

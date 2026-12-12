@@ -12,6 +12,7 @@ export const createUserSchema = z.object({
   name: z.string().min(2).max(255),
   role: z.enum(['field_worker', 'admin_kabupaten']).default('field_worker'),
   mitraId: z.string().max(64).optional().nullable(),
+  honorSheetName: z.string().max(255).optional().nullable(),
   username: usernameSchema.optional().nullable(),
   password: passwordSchema.optional().nullable(),
   isActive: z.boolean().default(true),
@@ -20,6 +21,7 @@ export const createUserSchema = z.object({
 export const updateUserSchema = z.object({
   name: z.string().min(2).max(255).optional(),
   mitraId: z.string().max(64).optional().nullable(),
+  honorSheetName: z.string().max(255).optional().nullable(),
   username: usernameSchema.optional().nullable(),
   password: passwordSchema.optional().nullable(),
   role: z.enum(['field_worker', 'admin_kabupaten']).optional(),

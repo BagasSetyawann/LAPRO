@@ -11,5 +11,6 @@ export default defineConfig({
       QUEUE_DRIVER: 'local',
     },
     testTimeout: 30000,
+    fileParallelism: false,
   },
 });

@@ -235,3 +235,101 @@ class OfflinePhotoRecord {
         'serverConfirmedAtIso': serverConfirmedAtIso,
       };
 }
+
+String formatIdr(num value) {
+  final rounded = value.round();
+  final isNeg = rounded < 0;
+  final digits = rounded.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    final posFromRight = digits.length - i;
+    if (i > 0 && posFromRight % 3 == 0) {
+      buf.write('.');
+    }
+    buf.write(digits[i]);
+  }
+  return '${isNeg ? '-Rp ' : 'Rp '}${buf.toString()}';
+}
+
+class HonorariumActivityModel {
+  const HonorariumActivityModel({
+    required this.name,
+    required this.volume,
+    required this.nominal,
+    required this.honorPerActivity,
+  });
+
+  final String name;
+  final double volume;
+  final double nominal;
+  final double honorPerActivity;
+
+  factory HonorariumActivityModel.fromJson(Map<String, dynamic> json) {
+    return HonorariumActivityModel(
+      name: json['name'] as String,
+      volume: (json['volume'] as num).toDouble(),
+      nominal: (json['nominal'] as num).toDouble(),
+      honorPerActivity: (json['honorPerActivity'] as num).toDouble(),
+    );
+  }
+}
+
+class WorkerHonorariumModel {
+  const WorkerHonorariumModel({
+    required this.month,
+    required this.year,
+    required this.monthlyLimit,
+    required this.availableMonths,
+    required this.matched,
+    this.sheetError,
+    this.nama,
+    required this.totalHonor,
+    required this.totalKegiatan,
+    required this.status,
+    required this.remainingQuota,
+    required this.excessAmount,
+    required this.activities,
+  });
+
+  final String? month;
+  final int year;
+  final int monthlyLimit;
+  final List<String> availableMonths;
+  final bool matched;
+  final String? sheetError;
+  final String? nama;
+  final double totalHonor;
+  final int totalKegiatan;
+  final String status;
+  final double remainingQuota;
+  final double excessAmount;
+  final List<HonorariumActivityModel> activities;
+
+  factory WorkerHonorariumModel.fromJson(Map<String, dynamic> json) {
+    final record = json['record'] as Map<String, dynamic>?;
+    final rawMonths = (json['availableMonths'] as List<dynamic>? ?? [])
+        .map((e) => e.toString())
+        .toList();
+    final rawActivities =
+        (record?['activities'] as List<dynamic>? ?? [])
+            .map((e) => HonorariumActivityModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+    return WorkerHonorariumModel(
+      month: json['month'] as String?,
+      year: (json['year'] as num?)?.toInt() ?? 2026,
+      monthlyLimit: (json['monthlyLimit'] as num?)?.toInt() ?? 3108000,
+      availableMonths: rawMonths,
+      matched: (json['matched'] as bool?) ?? false,
+      sheetError: json['sheetError'] as String?,
+      nama: record?['nama'] as String?,
+      totalHonor: (record?['totalHonor'] as num?)?.toDouble() ?? 0,
+      totalKegiatan: (record?['totalKegiatan'] as num?)?.toInt() ?? 0,
+      status: (record?['status'] as String?) ?? 'AMAN',
+      remainingQuota: (record?['remainingQuota'] as num?)?.toDouble() ?? 0,
+      excessAmount: (record?['excessAmount'] as num?)?.toDouble() ?? 0,
+      activities: rawActivities,
+    );
+  }
+}
+

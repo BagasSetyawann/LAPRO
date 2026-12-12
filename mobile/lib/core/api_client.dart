@@ -139,6 +139,24 @@ class LaproApiClient {
         .toList();
   }
 
+  Future<WorkerHonorariumModel> fetchMyHonorarium({
+    String? month,
+    bool refresh = false,
+  }) async {
+    final params = <String, String>{};
+    if (month != null && month.trim().isNotEmpty) {
+      params['month'] = month.trim();
+    }
+    if (refresh) {
+      params['refresh'] = 'true';
+    }
+    final query = params.isEmpty
+        ? ''
+        : '?${Uri(queryParameters: params).query}';
+    final data = await _authorizedGet('/honorarium/me$query') as Map<String, dynamic>;
+    return WorkerHonorariumModel.fromJson(data);
+  }
+
   Future<Map<String, dynamic>> initiatePhotoUpload(OfflinePhotoRecord record) async {
     final data = await _authorizedPost('/photos/initiate', {
       'id': record.id,
