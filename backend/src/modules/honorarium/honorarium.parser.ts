@@ -284,11 +284,13 @@ function buildActivityMapping(
   leftNamaIdx: number,
   rightNamaIdx: number,
   honorSectionEnd: number,
+  ignoredCols: Set<number>,
 ) {
   const mapping: Array<{ name: string; volIdx: number; honorIdx: number }> = [];
-  const usedRightCols = new Set<number>();
+  const usedRightCols = new Set<number>(ignoredCols);
 
   for (let i = leftNamaIdx + 1; i < rightNamaIdx; i++) {
+    if (ignoredCols.has(i)) continue;
     const actName = subHeaderRow[i];
     if (!actName) continue;
 
@@ -311,16 +313,31 @@ function buildActivityMapping(
   return mapping;
 }
 
-function findEmailColumn(headerRow: string[], subHeaderRow: string[]): number {
-  const candidates = ['EMAIL', 'EMAIL GOOGLE', 'GOOGLE EMAIL', 'GMAIL'];
+const EMAIL_HEADER_CANDIDATES = new Set([
+  'EMAIL',
+  'E-MAIL',
+  'EMAIL GOOGLE',
+  'GOOGLE EMAIL',
+  'GMAIL',
+  'AKUN GOOGLE',
+  'EMAIL MITRA',
+  'EMAIL PETUGAS',
+]);
+
+const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function findEmailColumns(headerRow: string[], subHeaderRow: string[]): number[] {
+  const seen = new Set<number>();
+  const cols: number[] = [];
   for (const row of [headerRow, subHeaderRow]) {
     for (let i = 0; i < row.length; i++) {
-      if (candidates.includes(normalizeHeader(row[i]))) {
-        return i;
+      if (!seen.has(i) && EMAIL_HEADER_CANDIDATES.has(normalizeHeader(row[i]))) {
+        seen.add(i);
+        cols.push(i);
       }
     }
   }
-  return -1;
+  return cols;
 }
 
 export function parseHonorariumSheet(
@@ -345,13 +362,15 @@ export function parseHonorariumSheet(
 
   const totalColIdx = findColumnIndex(headerRow, 'TOTAL', rightNamaIdx + 1);
   const honorSectionEnd = totalColIdx !== -1 ? totalColIdx : subHeaderRow.length;
+  const emailCols = findEmailColumns(headerRow, subHeaderRow);
+  const ignoredCols = new Set<number>(emailCols);
   const activityMapping = buildActivityMapping(
     subHeaderRow,
     leftNamaIdx,
     rightNamaIdx,
     honorSectionEnd,
+    ignoredCols,
   );
-  const emailColIdx = findEmailColumn(headerRow, subHeaderRow);
 
   const parsedData: ParsedHonorariumRow[] = [];
 
@@ -366,9 +385,16 @@ export function parseHonorariumSheet(
     const nama = row[leftNamaIdx] ? row[leftNamaIdx].toString().trim() : '';
     if (!nama) continue;
 
-    const rawEmail =
-      emailColIdx !== -1 && emailColIdx < row.length ? row[emailColIdx]?.toString().trim() : '';
-    const email = rawEmail && rawEmail.includes('@') ? rawEmail.toLowerCase() : null;
+    let email: string | null = null;
+    for (const colIdx of emailCols) {
+      if (colIdx < row.length) {
+        const candidate = row[colIdx]?.toString().trim().toLowerCase() ?? '';
+        if (SIMPLE_EMAIL_REGEX.test(candidate)) {
+          email = candidate;
+          break;
+        }
+      }
+    }
 
     const activities: ParsedHonorariumActivity[] = [];
     for (const act of activityMapping) {

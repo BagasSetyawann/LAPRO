@@ -46,6 +46,23 @@ describe('Honorarium Parser & WITA Month Guard', () => {
     expect(budi.excessAmount).toBe(492000);
   });
 
+  it('extracts EMAIL column cleanly whether placed next to NAMA or after TOTAL', () => {
+    const csvWithMiddleAndRightEmails = `NO,NAMA,EMAIL,JANUARI,,NO,NAMA,JANUARI,,TOTAL,EMAIL
+,,EMAIL,KSA PADI,KSA JAGUNG,,,KSA PADI,KSA JAGUNG,,
+1,Sueb,sueb.7208@gmail.com,4,0,1,Sueb,"440,000",0,"440,000",
+2,Sunik Frentiana,,0,2,2,Sunik Frentiana,0,"112,000","112,000",sunik@gmail.com
+TOTAL,,,4,2,TOTAL,"440,000","112,000","552,000",`;
+
+    const parsed = parseHonorariumSheet(parseCsv(csvWithMiddleAndRightEmails), 3108000);
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0].email).toBe('sueb.7208@gmail.com');
+    expect(parsed[0].activities).toHaveLength(1);
+    expect(parsed[0].totalHonor).toBe(440000);
+    expect(parsed[1].email).toBe('sunik@gmail.com');
+    expect(parsed[1].activities).toHaveLength(1);
+    expect(parsed[1].totalHonor).toBe(112000);
+  });
+
   it('blocks future months and exposes only up to current WITA month for workers', () => {
     // 2026-06-15T12:00:00+08:00 (WITA)
     const midJuneWita = new Date('2026-06-15T04:00:00Z');
@@ -208,8 +225,87 @@ describe('Honorarium API Privacy, Role Scope & Config Endpoints', () => {
       exceedingCount: 1,
       safeCount: 2,
       linkedAccountCount: 2,
+      emailColumnCount: 0,
     });
     expect(adminRes.body.data.items).toHaveLength(3);
+  });
+
+  it('matches workers by sheet EMAIL column even with different LAPRO name and syncs new accounts', async () => {
+    const csvWithEmails = `NO,NAMA,EMAIL,JANUARI,,NO,NAMA,JANUARI,,TOTAL
+,,EMAIL,KSA PADI,KSA JAGUNG,,,KSA PADI,KSA JAGUNG,
+1,Nama Berbeda Total,budi.sheet@gmail.com,5,0,1,Nama Berbeda Total,"550,000",0,"550,000"
+2,Mitra Baru Sheet,mitrabaru.sheet@gmail.com,0,3,2,Mitra Baru Sheet,0,"168,000","168,000"
+TOTAL,,,5,3,TOTAL,"550,000","168,000","718,000"`;
+
+    const pwHash = await hashPassword('lapro7208');
+    await prisma.user.create({
+      data: {
+        googleEmail: 'budi.sheet@gmail.com',
+        username: 'budisheet',
+        passwordHash: pwHash,
+        name: 'Akun Budi Berbeda',
+        role: 'field_worker',
+        satkerCode: '7208',
+        isActive: true,
+      },
+    });
+
+    setHonorariumFetcherForTest(async () => csvWithEmails);
+
+    const budiLogin = await request(app).post('/api/v1/auth/login').send({
+      username: 'budisheet',
+      password: 'lapro7208',
+      platform: 'android',
+    });
+    const budiToken = budiLogin.body.data.accessToken;
+
+    // 1. Worker matches purely via sheet EMAIL column despite name mismatch and null honorSheetName
+    const budiRes = await request(app)
+      .get('/api/v1/honorarium/me')
+      .query({ month: 'JANUARI 2026' })
+      .set('Authorization', `Bearer ${budiToken}`);
+
+    expect(budiRes.status).toBe(200);
+    expect(budiRes.body.data.matched).toBe(true);
+    expect(budiRes.body.data.record.nama).toBe('Nama Berbeda Total');
+    expect(budiRes.body.data.record.totalHonor).toBe(550000);
+
+    // 2. Sync users creates missing worker (mitrabaru.sheet@gmail.com) and links existing user
+    const syncRes1 = await request(app)
+      .post('/api/v1/admin/honorarium/sync-users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ month: 'JANUARI 2026' });
+
+    expect(syncRes1.status).toBe(200);
+    expect(syncRes1.body.data).toMatchObject({
+      month: 'JANUARI 2026',
+      totalWithEmail: 2,
+      createdCount: 1,
+      linkedCount: 1,
+      alreadySyncedCount: 0,
+    });
+
+    const syncedWorker = await prisma.user.findUnique({
+      where: { googleEmail: 'mitrabaru.sheet@gmail.com' },
+    });
+    expect(syncedWorker?.name).toBe('Mitra Baru Sheet');
+    expect(syncedWorker?.honorSheetName).toBe('Mitra Baru Sheet');
+    expect(syncedWorker?.role).toBe('field_worker');
+
+    // 3. Re-running sync is idempotent
+    const syncRes2 = await request(app)
+      .post('/api/v1/admin/honorarium/sync-users')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ month: 'JANUARI 2026' });
+
+    expect(syncRes2.status).toBe(200);
+    expect(syncRes2.body.data).toMatchObject({
+      createdCount: 0,
+      linkedCount: 0,
+      alreadySyncedCount: 2,
+    });
+
+    setHonorariumFetcherForTest(async () => SAMPLE_DASHPROD_CSV);
   });
 
   it('allows Admin Kabupaten to update monthlyLimit & Spreadsheet URL and reflects updated status', async () => {

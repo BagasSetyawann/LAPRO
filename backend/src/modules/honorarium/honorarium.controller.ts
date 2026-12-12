@@ -55,4 +55,18 @@ export const honorariumController = {
       next(err);
     }
   },
+
+  async syncUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const month = typeof req.body?.month === 'string' ? req.body.month : undefined;
+      const result = await honorariumService.syncUsersFromSheet(
+        req.user!.satkerCode,
+        req.user!.id,
+        month,
+      );
+      sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
 };

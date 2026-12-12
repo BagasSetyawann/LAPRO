@@ -23,5 +23,10 @@ export const updateHonorariumConfigSchema = z.object({
   monthGids: z.record(z.string(), z.string()).optional(),
 });
 
+export const syncHonorariumUsersSchema = z.object({
+  month: z.string().trim().min(4).max(32).optional(),
+});
+
 export type HonorariumQueryInput = z.infer<typeof honorariumQuerySchema>;
 export type UpdateHonorariumConfigInput = z.infer<typeof updateHonorariumConfigSchema>;
+export type SyncHonorariumUsersInput = z.infer<typeof syncHonorariumUsersSchema>;

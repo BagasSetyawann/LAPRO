@@ -408,6 +408,7 @@ export const honorariumService = {
     const exceedingCount = items.filter((item) => item.status === 'MELEBIHI').length;
     const safeCount = items.filter((item) => item.status === 'AMAN').length;
     const linkedAccountCount = items.filter((item) => item.linkedUser !== null).length;
+    const emailColumnCount = items.filter((item) => Boolean(item.email)).length;
 
     return {
       month: selectedMonth,
@@ -426,9 +427,105 @@ export const honorariumService = {
         exceedingCount,
         safeCount,
         linkedAccountCount,
+        emailColumnCount,
       },
       items,
       sheetError,
+    };
+  },
+
+  async syncUsersFromSheet(
+    satkerCode: string,
+    adminId: string,
+    monthParam?: string,
+    now = new Date(),
+  ) {
+    const config = await this.getConfig(satkerCode);
+    const allYearMonths = getYearMonths(config.activeYear);
+    const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
+
+    let selectedMonth: string;
+    if (monthParam) {
+      const parsed = parseMonthKey(monthParam);
+      if (!parsed) {
+        throw new AppError(400, 'INVALID_MONTH', 'Format bulan tidak valid');
+      }
+      selectedMonth = parsed.canonicalKey;
+    } else {
+      selectedMonth =
+        allowedMonths.length > 0
+          ? allowedMonths[allowedMonths.length - 1]
+          : allYearMonths[0];
+    }
+
+    const rows = await fetchAndParseMonthRows(config, selectedMonth, true);
+    const uniqueByEmail = new Map<string, ParsedHonorariumRow>();
+    for (const row of rows) {
+      if (row.email && !uniqueByEmail.has(row.email)) {
+        uniqueByEmail.set(row.email, row);
+      }
+    }
+
+    let createdCount = 0;
+    let linkedCount = 0;
+    let alreadySyncedCount = 0;
+    let skippedCount = 0;
+
+    for (const [email, row] of uniqueByEmail.entries()) {
+      const existing = await prisma.user.findUnique({ where: { googleEmail: email } });
+      if (!existing) {
+        await prisma.user.create({
+          data: {
+            googleEmail: email,
+            name: row.nama,
+            honorSheetName: row.nama,
+            role: 'field_worker',
+            satkerCode,
+            isActive: true,
+          },
+        });
+        createdCount++;
+        continue;
+      }
+
+      if (existing.deletedAt === null && existing.satkerCode === satkerCode) {
+        if (existing.honorSheetName !== row.nama) {
+          await prisma.user.update({
+            where: { id: existing.id },
+            data: { honorSheetName: row.nama },
+          });
+          linkedCount++;
+        } else {
+          alreadySyncedCount++;
+        }
+      } else {
+        skippedCount++;
+      }
+    }
+
+    await recordAuditLog({
+      userId: adminId,
+      action: 'HONORARIUM_USERS_SYNCED',
+      entityType: 'honorarium_sync',
+      entityId: selectedMonth,
+      metadata: {
+        satkerCode,
+        month: selectedMonth,
+        totalWithEmail: uniqueByEmail.size,
+        createdCount,
+        linkedCount,
+        alreadySyncedCount,
+        skippedCount,
+      },
+    });
+
+    return {
+      month: selectedMonth,
+      totalWithEmail: uniqueByEmail.size,
+      createdCount,
+      linkedCount,
+      alreadySyncedCount,
+      skippedCount,
     };
   },
 };

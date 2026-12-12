@@ -6,6 +6,7 @@ import { validateBody, validateQuery } from '../../middlewares/validate';
 import { honorariumController } from './honorarium.controller';
 import {
   honorariumQuerySchema,
+  syncHonorariumUsersSchema,
   updateHonorariumConfigSchema,
 } from './honorarium.schema';
 
@@ -33,4 +34,9 @@ adminHonorariumRoutes.put(
   '/config',
   validateBody(updateHonorariumConfigSchema),
   honorariumController.updateConfig,
+);
+adminHonorariumRoutes.post(
+  '/sync-users',
+  validateBody(syncHonorariumUsersSchema),
+  honorariumController.syncUsers,
 );

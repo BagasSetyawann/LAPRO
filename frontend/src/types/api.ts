@@ -257,6 +257,16 @@ export interface AdminHonorariumSummary {
   exceedingCount: number;
   safeCount: number;
   linkedAccountCount: number;
+  emailColumnCount: number;
+}
+
+export interface SyncHonorariumUsersResult {
+  month: string;
+  totalWithEmail: number;
+  createdCount: number;
+  linkedCount: number;
+  alreadySyncedCount: number;
+  skippedCount: number;
 }
 
 export interface AdminHonorariumResponse {

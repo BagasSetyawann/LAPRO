@@ -12,6 +12,7 @@ import {
   ManagedUser,
   MapPoint,
   ReportSummary,
+  SyncHonorariumUsersResult,
   UploadStatus,
   UserRole,
   VerificationStatus,
@@ -396,6 +397,24 @@ export function useUpdateHonorariumConfig() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin-honorarium-config'] });
       void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
+    },
+  });
+}
+
+export function useSyncHonorariumUsers() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { month?: string }) => {
+      const res = await apiClient.post<ApiEnvelope<SyncHonorariumUsersResult>>(
+        '/admin/honorarium/sync-users',
+        payload,
+      );
+      return res.data.data;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
+      void qc.invalidateQueries({ queryKey: ['admin-users'] });
+      void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
     },
   });
 }

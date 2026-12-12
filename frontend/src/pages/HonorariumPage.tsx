@@ -7,11 +7,18 @@ import {
   RefreshCw,
   Search,
   Settings,
+  UserPlus,
   Users,
   Wallet,
 } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
-import { useAdminHonorarium, useUpdateUser, useUsers } from '../api/hooks';
+import {
+  useAdminHonorarium,
+  useCreateUser,
+  useSyncHonorariumUsers,
+  useUpdateUser,
+  useUsers,
+} from '../api/hooks';
 import { AdminLayout } from '../components/AdminLayout';
 
 function formatIDR(amount: number): string {
@@ -33,6 +40,7 @@ export function HonorariumPage() {
   const [selectedNama, setSelectedNama] = useState<string>('');
   const [linkUserId, setLinkUserId] = useState<string>('');
   const [linkNotice, setLinkNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [syncNotice, setSyncNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const { data, isLoading, isFetching, error } = useAdminHonorarium(
     selectedMonth || undefined,
@@ -40,6 +48,8 @@ export function HonorariumPage() {
   );
   const { data: workers } = useUsers({ role: 'field_worker' });
   const updateUser = useUpdateUser();
+  const createUser = useCreateUser();
+  const syncUsers = useSyncHonorariumUsers();
 
   useEffect(() => {
     if (data?.month && !selectedMonth) {
@@ -101,6 +111,41 @@ export function HonorariumPage() {
     }
   };
 
+  const handleRegisterFromSheetEmail = async () => {
+    if (!selectedPetugas?.email) return;
+    setLinkNotice(null);
+    try {
+      await createUser.mutateAsync({
+        googleEmail: selectedPetugas.email,
+        name: selectedPetugas.nama,
+        honorSheetName: selectedPetugas.nama,
+        role: 'field_worker',
+        isActive: true,
+      });
+      setLinkNotice({
+        type: 'ok',
+        text: `Akun ${selectedPetugas.email} berhasil didaftarkan untuk ${selectedPetugas.nama}.`,
+      });
+    } catch (err) {
+      setLinkNotice({ type: 'err', text: extractErrorMessage(err) });
+    }
+  };
+
+  const handleSyncAllEmails = async () => {
+    setSyncNotice(null);
+    try {
+      const res = await syncUsers.mutateAsync({
+        month: selectedMonth || data?.month,
+      });
+      setSyncNotice({
+        type: 'ok',
+        text: `Sinkronisasi ${res.month}: ${res.createdCount} akun petugas baru dibuat, ${res.linkedCount} akun ditautkan, ${res.alreadySyncedCount} sudah sinkron.`,
+      });
+    } catch (err) {
+      setSyncNotice({ type: 'err', text: extractErrorMessage(err) });
+    }
+  };
+
   const monthlyLimit = data?.monthlyLimit ?? 3108000;
   const summary = data?.summary;
 
@@ -131,6 +176,21 @@ export function HonorariumPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             <span>{isFetching ? 'Memuat...' : 'Refresh Sheet'}</span>
           </button>
+          {(summary?.emailColumnCount ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={handleSyncAllEmails}
+              disabled={syncUsers.isPending}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0066a1] bg-white hover:bg-[#e8f3fa] text-[#0066a1] text-xs font-medium"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>
+                {syncUsers.isPending
+                  ? 'Menyinkronkan...'
+                  : 'Sinkronkan Akun Email Sheet'}
+              </span>
+            </button>
+          )}
           <Link
             to="/settings"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"
@@ -142,6 +202,17 @@ export function HonorariumPage() {
       }
     >
       <div className="space-y-5">
+        {syncNotice && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              syncNotice.type === 'ok'
+                ? 'border-[#22c55e]/40 bg-[#dcfce7] text-[#14532d]'
+                : 'border-[#ef4444]/40 bg-[#fee2e2] text-[#7f1d1d]'
+            }`}
+          >
+            {syncNotice.text}
+          </div>
+        )}
         {data?.isFutureMonth && (
           <div className="rounded-xl border border-[#f59e0b] bg-[#fef3c7] px-4 py-3 text-xs text-[#92400e] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -328,6 +399,10 @@ export function HonorariumPage() {
                           <span className="text-[#15803d] font-mono-tabular">
                             ✓ {petugas.linkedUser.googleEmail}
                           </span>
+                        ) : petugas.email ? (
+                          <span className="text-[#0066a1] font-mono-tabular">
+                            • Email Sheet: {petugas.email} (belum terdaftar)
+                          </span>
                         ) : (
                           <span className="text-[#b45309]">• Belum tertaut akun Google</span>
                         )}
@@ -350,6 +425,11 @@ export function HonorariumPage() {
                       <p className="text-xs text-[#424a45]">
                         Rincian kegiatan dan honorarium bulan <strong>{data?.month}</strong>
                       </p>
+                      {selectedPetugas.email && (
+                        <p className="text-[11px] text-[#0066a1] font-mono-tabular mt-0.5">
+                          Email di Sheet: {selectedPetugas.email}
+                        </p>
+                      )}
                     </div>
                     {selectedPetugas.linkedUser ? (
                       <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#dcfce7] text-[#14532d] text-xs font-medium">
@@ -358,6 +438,17 @@ export function HonorariumPage() {
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
+                        {selectedPetugas.email && (
+                          <button
+                            type="button"
+                            disabled={createUser.isPending}
+                            onClick={handleRegisterFromSheetEmail}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15803d] hover:bg-[#166534] disabled:opacity-50 text-white text-xs font-medium"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>Daftarkan Akun dari Email Sheet</span>
+                          </button>
+                        )}
                         <select
                           value={linkUserId}
                           onChange={(e) => setLinkUserId(e.target.value)}
