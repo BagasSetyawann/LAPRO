@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
+import { putObjectBuffer } from '../src/config/s3';
 import { hashPassword } from '../src/utils/password';
 import { authService } from '../src/modules/auth/auth.service';
 import {
@@ -507,13 +508,15 @@ TOTAL,,,3,TOTAL,"243,000","243,000"`;
     expect(pastRes.body.data.record.nama).toBe('Sueb');
 
     // 4. Upload a photo for prevActivity -> current-month honorarium unlocks automatically
+    const wmKey = `watermarked/7208/${prevActivity.id}/p1.jpg`;
+    await putObjectBuffer(wmKey, Buffer.from([0xff, 0xd8, 0xff, 0xd9]), 'image/jpeg');
     await prisma.photo.create({
       data: {
         id: '77777777-7777-4777-8777-777777777701',
         userId: suebRow.id,
         activityId: prevActivity.id,
         originalKey: `originals/7208/${prevActivity.id}/p1.jpg`,
-        watermarkedKey: `watermarked/7208/${prevActivity.id}/p1.jpg`,
+        watermarkedKey: wmKey,
         latitude: -0.82,
         longitude: 120.17,
         gpsAccuracy: 8.5,
@@ -554,8 +557,17 @@ TOTAL,,,3,TOTAL,"243,000","243,000"`;
     const adminActivityZip = await request(app)
       .get('/api/v1/admin/reports')
       .query({ format: 'zip', activityId: prevActivity.id })
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set('Authorization', `Bearer ${adminToken}`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
     expect(adminActivityZip.status).toBe(200);
     expect(adminActivityZip.headers['content-disposition']).toContain(prevActivity.activityCode);
+    expect((adminActivityZip.body as Buffer).toString('latin1')).toContain(
+      `${prevActivity.activityCode}/Sueb_Lapro_Kegiatan_Bulan_Lalu_1.jpg`,
+    );
   });
 });

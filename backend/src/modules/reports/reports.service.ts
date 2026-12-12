@@ -322,22 +322,43 @@ export const reportsService = {
     ];
     archive.append(csvLines.join('\n'), { name: 'manifest.csv' });
 
-    for (const p of report.photos) {
-      const safeWorker = p.user.name.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 32) || 'petugas';
-      const capturedDate = p.capturedAt.toISOString().slice(0, 10);
-      const safeName = `${p.activity.activityCode}/${safeWorker}_${capturedDate}_${p.id.slice(0, 8)}`;
+    const sortedPhotos = [...report.photos].sort(
+      (a, b) => a.capturedAt.getTime() - b.capturedAt.getTime(),
+    );
+    const photoCounters = new Map<string, number>();
+
+    const sanitizeFilenamePart = (value: string, fallback: string) =>
+      value
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, '')
+        .replace(/\s+/g, '_')
+        .replace(/^_+|_+$/g, '') || fallback;
+
+    for (const p of sortedPhotos) {
+      const counterKey = `${p.userId}:${p.activityId}`;
+      const photoNo = (photoCounters.get(counterKey) ?? 0) + 1;
+      photoCounters.set(counterKey, photoNo);
+
+      const safeWorker = sanitizeFilenamePart(p.user.name, 'Petugas');
+      const safeActivity = sanitizeFilenamePart(p.activity.name, p.activity.activityCode);
+      const basePath = `${p.activity.activityCode}/${safeWorker}_${safeActivity}_${photoNo}`;
+
       if (query.photoType === 'watermarked' || query.photoType === 'both') {
         const exists = await headObject(p.watermarkedKey);
         if (exists.exists) {
           const buf = await getObjectBuffer(p.watermarkedKey);
-          archive.append(buf, { name: `${safeName}_watermark.jpg` });
+          archive.append(buf, {
+            name: query.photoType === 'both' ? `${basePath}_watermark.jpg` : `${basePath}.jpg`,
+          });
         }
       }
       if (query.photoType === 'original' || query.photoType === 'both') {
         const exists = await headObject(p.originalKey);
         if (exists.exists) {
           const buf = await getObjectBuffer(p.originalKey);
-          archive.append(buf, { name: `${safeName}_original.jpg` });
+          archive.append(buf, {
+            name: query.photoType === 'both' ? `${basePath}_original.jpg` : `${basePath}.jpg`,
+          });
         }
       }
     }
