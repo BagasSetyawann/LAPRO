@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /landing.html
+Allow: /privacy.html
+Allow: /terms.html
+Allow: /llms.txt
+Disallow: /dashboard
+Disallow: /activities
+Disallow: /users
+Disallow: /honorarium
+Disallow: /photos
+Disallow: /reviews
+Disallow: /map
+Disallow: /reports
+Disallow: /settings
+Disallow: /login
+Disallow: /mobile-google-auth.html
+
+Sitemap: https://lapro-iota.vercel.app/sitemap.xml

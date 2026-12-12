@@ -1,0 +1,13 @@
+# LAPRO (Sistem Laporan Kegiatan Produksi)
+
+> Sistem dokumentasi kegiatan statistik lapangan offline-first dengan kamera internal, watermark otomatis, hash SHA-256, peta Leaflet, dan dashboard pemeriksaan terpusat untuk BPS Kabupaten Parigi Moutong (Satker 7208).
+
+## Halaman Publik Resmi
+
+- [Halaman Ikhtisar Aplikasi LAPRO](https://lapro-iota.vercel.app/landing.html): Arsitektur offline-first Android, alur sinkronisasi idempotent, keamanan Signed URL 15 menit, dan FAQ Satker 7208.
+- [Kebijakan Privasi LAPRO](https://lapro-iota.vercel.app/privacy.html): Data yang direkam (akun Google terdaftar, foto kamera internal, GPS, hash SHA-256) serta penyimpanan privat.
+- [Ketentuan Penggunaan LAPRO](https://lapro-iota.vercel.app/terms.html): Batasan akses akun Admin Kabupaten Satker 7208 dan aturan kamera internal.
+
+## Entitas Pengelola
+
+- [Portal Resmi BPS Kabupaten Parigi Moutong](https://parigimoutongkab.bps.go.id/): Situs resmi Badan Pusat Statistik Kabupaten Parigi Moutong (Satker 7208), Sulawesi Tengah.

@@ -17,7 +17,19 @@
       "destination": "/terms.html"
     },
     {
-      "source": "/((?!assets/|fonts/|favicon\\.svg|share\\.jpg).*)",
+      "source": "/robots.txt",
+      "destination": "/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/llms.txt"
+    },
+    {
+      "source": "/((?!assets/|fonts/|favicon\\.svg|share\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
       "destination": "/index.html"
     }
   ]

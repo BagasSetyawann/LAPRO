@@ -3,13 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LAPRO: aplikasi dokumentasi kegiatan lapangan BPS</title>
-<meta name="description" content="Sistem dokumentasi lapangan offline-first dengan kamera internal, watermark otomatis, peta Leaflet, dan pemeriksaan terpusat untuk BPS Satker 7208.">
+<title>LAPRO — Aplikasi Dokumentasi Lapangan BPS Parigi Moutong (7208)</title>
+<meta name="description" content="Aplikasi Android offline-first dan dashboard pemeriksaan dokumentasi kegiatan statistik lapangan BPS Kabupaten Parigi Moutong (Satker 7208): kamera internal, geotag GPS, hash SHA-256, dan Signed URL.">
+<link rel="canonical" href="https://lapro-iota.vercel.app/landing.html">
 <meta property="og:type" content="website">
-<meta property="og:title" content="LAPRO: aplikasi dokumentasi kegiatan lapangan BPS">
-<meta property="og:description" content="Dokumentasi lapangan terstruktur dengan sinkronisasi offline-first untuk BPS Kabupaten Parigi Moutong.">
-<meta property="og:image" content="share.jpg">
+<meta property="og:url" content="https://lapro-iota.vercel.app/landing.html">
+<meta property="og:title" content="LAPRO — Aplikasi Dokumentasi Lapangan BPS Parigi Moutong">
+<meta property="og:description" content="Dokumentasi kegiatan statistik lapangan offline-first dengan kamera internal, watermark otomatis, GPS, dan SHA-256 untuk BPS Satker 7208.">
+<meta property="og:image" content="https://lapro-iota.vercel.app/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LAPRO — Aplikasi Dokumentasi Lapangan BPS Parigi Moutong">
+<meta name="twitter:description" content="Dokumentasi kegiatan statistik lapangan offline-first dengan kamera internal, watermark otomatis, GPS, dan SHA-256 untuk BPS Satker 7208.">
+<meta name="twitter:image" content="https://lapro-iota.vercel.app/share.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#f6f7f5">
 <meta name="site-kind" content="software">
@@ -96,6 +101,57 @@
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "GovernmentOrganization",
+  "@id": "https://parigimoutongkab.bps.go.id/#organization",
+  "name": "BPS Kabupaten Parigi Moutong",
+  "alternateName": [
+    "Badan Pusat Statistik Kabupaten Parigi Moutong",
+    "BPS Satker 7208"
+  ],
+  "url": "https://parigimoutongkab.bps.go.id/",
+  "email": "bps7208@bps.go.id",
+  "telephone": "+62-450-2190",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Kompleks Perkantoran Bambalemo, Jl. Sungai Pakabata No. 10, Desa Bambalemo, Kec. Parigi",
+    "addressLocality": "Kabupaten Parigi Moutong",
+    "addressRegion": "Sulawesi Tengah",
+    "postalCode": "94471",
+    "addressCountry": "ID"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://lapro-iota.vercel.app/landing.html#software",
+  "name": "LAPRO (Sistem Laporan Kegiatan Produksi)",
+  "alternateName": "LAPRO Dashboard Admin BPS Kabupaten Parigi Moutong",
+  "url": "https://lapro-iota.vercel.app/landing.html",
+  "applicationCategory": "GovernmentApplication",
+  "operatingSystem": "Android, Web",
+  "inLanguage": "id",
+  "description": "Sistem dokumentasi kegiatan statistik lapangan offline-first untuk mitra statistik dan Admin Kabupaten BPS Kabupaten Parigi Moutong (Satker 7208), dilengkapi kamera internal, watermark otomatis, hash SHA-256, geotag GPS, peta Leaflet, dan object storage privat.",
+  "publisher": {
+    "@type": "GovernmentOrganization",
+    "@id": "https://parigimoutongkab.bps.go.id/#organization",
+    "name": "BPS Kabupaten Parigi Moutong",
+    "url": "https://parigimoutongkab.bps.go.id/"
+  },
+  "featureList": [
+    "Kamera internal aplikasi Android offline-first",
+    "Watermark otomatis terpisah dari berkas foto asli JPEG",
+    "Verifikasi integritas berkas dengan hash SHA-256",
+    "Koordinat GPS dan ambang peringatan akurasi 30 meter",
+    "Sinkronisasi antrean idempotent berbasis UUID perangkat",
+    "Dashboard pemeriksaan terpusat dengan peta Leaflet dan Signed URL 15 menit"
+  ]
+}
+</script>
 </head>
 <body>
 <!-- type: software
@@ -112,7 +168,7 @@
       <div class="nav__item"><a class="nav__link" href="#faq">FAQ</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="index.html">Start app dashboard</a>
+      <a class="btn btn--primary" href="/">Start app dashboard</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -126,9 +182,9 @@
       <div class="hero__c">
         <p class="hero-notice">BPS Kabupaten Parigi Moutong · Satker 7208</p>
         <h1 id="hero-h">Aplikasi dokumentasi lapangan mitra statistik BPS</h1>
-        <p class="hero__lead">Aplikasi Android offline-first dengan kamera internal, watermark otomatis, serta dashboard pemeriksaan terpusat untuk Admin Kabupaten.</p>
+        <p class="hero__lead"><strong>LAPRO (Sistem Laporan Kegiatan Produksi)</strong> adalah aplikasi Android <em>offline-first</em> dan dashboard pemeriksaan terpusat untuk mitra statistik dan Admin Kabupaten <strong>BPS Kabupaten Parigi Moutong (Satker 7208)</strong>—mendukung kamera internal, watermark otomatis, koordinat GPS, hash SHA-256, peta Leaflet, dan akses object storage privat berbatas waktu 15 menit.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="index.html">Start app dashboard<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--primary" href="/">Start app dashboard<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#fitur">See alur aplikasi</a>
         </div>
       </div>
@@ -198,28 +254,28 @@
                 <div class="ui-files__status"><span class="ui-dot"></span><span>4 berkas terverifikasi</span></div>
                 <ul class="ui-files__grid">
                   <li class="ui-file is-done">
-                    <span class="ui-file__icon"><img src="assets/icons/android.svg" alt="Android"></span>
+                    <span class="ui-file__icon"><img src="assets/icons/android.svg" alt="Android" width="24" height="24"></span>
                     <span class="ui-file__name">Foto asli</span>
                     <span class="ui-file__kind">JPEG</span>
                     <span class="ui-file__bar"><i></i></span>
                     <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   </li>
                   <li class="ui-file is-done">
-                    <span class="ui-file__icon"><img src="assets/icons/postgresql.svg" alt="PostgreSQL"></span>
+                    <span class="ui-file__icon"><img src="assets/icons/postgresql.svg" alt="PostgreSQL" width="24" height="24"></span>
                     <span class="ui-file__name">Watermark</span>
                     <span class="ui-file__kind">Salinan</span>
                     <span class="ui-file__bar"><i></i></span>
                     <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   </li>
                   <li class="ui-file is-done">
-                    <span class="ui-file__icon"><img src="assets/icons/leaflet.svg" alt="Leaflet"></span>
+                    <span class="ui-file__icon"><img src="assets/icons/leaflet.svg" alt="Leaflet" width="24" height="24"></span>
                     <span class="ui-file__name">Geotag GPS</span>
                     <span class="ui-file__kind">Peta</span>
                     <span class="ui-file__bar"><i></i></span>
                     <span class="ui-file__check"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   </li>
                   <li class="ui-file is-done">
-                    <span class="ui-file__icon"><img src="assets/icons/google.svg" alt="Google"></span>
+                    <span class="ui-file__icon"><img src="assets/icons/google.svg" alt="Google" width="24" height="24"></span>
                     <span class="ui-file__name">Token auth</span>
                     <span class="ui-file__kind">SHA-256</span>
                     <span class="ui-file__bar"><i></i></span>
@@ -243,10 +299,10 @@
         <div class="span-6 stack-4">
           <p>Foto asli dan salinan watermark disimpan terpisah di object storage privat berbatas waktu 15 menit. Berkas lokal hanya dihapus sesudah konfirmasi server.</p>
           <div class="tool-strip" aria-label="Komponen teknologi LAPRO">
-            <span class="tool-pill"><img src="assets/icons/android.svg" alt="Android">Android</span>
-            <span class="tool-pill"><img src="assets/icons/typescript.svg" alt="TypeScript">TypeScript</span>
-            <span class="tool-pill"><img src="assets/icons/postgresql.svg" alt="PostgreSQL">PostgreSQL</span>
-            <span class="tool-pill"><img src="assets/icons/leaflet.svg" alt="Leaflet">Leaflet</span>
+            <span class="tool-pill"><img src="assets/icons/android.svg" alt="Android" width="18" height="18">Android</span>
+            <span class="tool-pill"><img src="assets/icons/typescript.svg" alt="TypeScript" width="18" height="18">TypeScript</span>
+            <span class="tool-pill"><img src="assets/icons/postgresql.svg" alt="PostgreSQL" width="18" height="18">PostgreSQL</span>
+            <span class="tool-pill"><img src="assets/icons/leaflet.svg" alt="Leaflet" width="18" height="18">Leaflet</span>
           </div>
         </div>
         <div class="span-5 start-8 stat-grid">
@@ -295,7 +351,7 @@
         <h2 id="close-h">Kelola dokumentasi lapangan Satker 7208</h2>
         <p>Masuk dengan akun Admin Kabupaten BPS Kabupaten Parigi Moutong terdaftar.</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="index.html">Start app dashboard<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="btn btn--primary btn--xl btn--wide" href="/">Start app dashboard<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
       <div class="grid">
@@ -304,9 +360,9 @@
           <p class="footer__lede">Sistem dokumentasi kegiatan produksi lapangan untuk BPS Kabupaten Parigi Moutong.</p>
         </div>
         <div class="span-2 footer__col"><h3>Navigasi</h3><ul><li><a href="#fitur">Alur aplikasi</a></li><li><a href="#arsitektur">Arsitektur</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Sistem</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="index.html">Login Admin</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Sistem</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="/">Login Admin</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="privacy.html">Privasi</a></li><li><a href="terms.html">Ketentuan</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Satker</h3><ul><li><a href="index.html">Dashboard</a></li><li><a href="#arsitektur">Satker 7208</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Satker</h3><ul><li><a href="/">Dashboard</a></li><li><a href="#arsitektur">Satker 7208</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 LAPRO BPS Kabupaten Parigi Moutong &nbsp; <a href="privacy.html">Privasi</a> &nbsp; <a href="terms.html">Ketentuan</a></span>
