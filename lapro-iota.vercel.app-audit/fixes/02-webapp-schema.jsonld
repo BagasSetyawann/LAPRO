@@ -1,0 +1,26 @@
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "@id": "https://lapro-iota.vercel.app/landing.html#software",
+  "name": "LAPRO (Sistem Laporan Kegiatan Produksi)",
+  "alternateName": "LAPRO Dashboard Admin BPS Kabupaten Parigi Moutong",
+  "url": "https://lapro-iota.vercel.app/landing.html",
+  "applicationCategory": "GovernmentApplication",
+  "operatingSystem": "Android, Web",
+  "inLanguage": "id",
+  "description": "Sistem dokumentasi kegiatan statistik lapangan offline-first untuk mitra statistik dan Admin Kabupaten BPS Kabupaten Parigi Moutong (Satker 7208), dilengkapi kamera internal, watermark otomatis, hash SHA-256, geotag GPS, peta Leaflet, dan object storage privat.",
+  "publisher": {
+    "@type": "GovernmentOrganization",
+    "@id": "https://parigimoutongkab.bps.go.id/#organization",
+    "name": "BPS Kabupaten Parigi Moutong",
+    "url": "https://parigimoutongkab.bps.go.id/"
+  },
+  "featureList": [
+    "Kamera internal aplikasi Android offline-first",
+    "Watermark otomatis terpisah dari berkas foto asli JPEG",
+    "Verifikasi integritas berkas dengan hash SHA-256",
+    "Koordinat GPS dan ambang peringatan akurasi 30 meter",
+    "Sinkronisasi antrean idempotent berbasis UUID perangkat",
+    "Dashboard pemeriksaan terpusat dengan peta Leaflet dan Signed URL 15 menit"
+  ]
+}

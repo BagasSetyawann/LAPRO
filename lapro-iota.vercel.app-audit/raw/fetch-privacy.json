@@ -1,0 +1,58 @@
+{
+  "url": "https://lapro-iota.vercel.app/privacy.html",
+  "status_code": 200,
+  "content": "<!doctype html>\n<html lang=\"id\" data-type=\"software\" data-radius=\"soft\" data-buttons=\"solid\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Kebijakan Privasi LAPRO \u2014 BPS Kabupaten Parigi Moutong</title>\n<meta name=\"description\" content=\"Kebijakan privasi pengelolaan foto, metadata lokasi GPS, dan akun pengguna LAPRO BPS Kabupaten Parigi Moutong.\">\n<link rel=\"icon\" href=\"favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"stylesheet\" href=\"fonts/fonts.css\">\n<link rel=\"stylesheet\" href=\"assets/system.css\">\n<style>\n:root {\n  --p-bg: #f6f7f5; --p-surface: #eceee9; --p-ink: #141a17; --p-muted: #3e4742;\n  --p-accent: #0066a1; --p-accent-ink: #f6f7f5; --p-action: #0066a1; --p-action-ink: #f6f7f5;\n  --font-display: \"Urbanist\", system-ui, sans-serif;\n  --font-text: \"Urbanist\", system-ui, sans-serif;\n}\n</style>\n</head>\n<body>\n<header class=\"nav nav--centre\">\n  <div class=\"wrap nav__bar\">\n    <a class=\"skip-link\" href=\"#top\">Lewati ke isi</a>\n    <a class=\"nav__logo\" href=\"landing.html\"><span class=\"mark\" data-mark=\"arc\" aria-hidden=\"true\"></span>LAPRO</a>\n    <div class=\"nav__actions\">\n      <a class=\"btn btn--primary\" href=\"index.html\">Buka dashboard</a>\n    </div>\n  </div>\n</header>\n<main id=\"top\">\n  <section class=\"section\">\n    <div class=\"wrap measure stack-4\">\n      <h1>Kebijakan Privasi LAPRO</h1>\n      <p>Sistem Laporan Kegiatan Produksi (LAPRO) dikelola untuk dokumentasi kegiatan statistik lapangan pada BPS Kabupaten Parigi Moutong (Satker 7208).</p>\n      <h2>Data yang Direkam</h2>\n      <p>Aplikasi merekam identitas akun Google terdaftar, foto dokumentasi dari kamera internal, waktu pengambilan, koordinat GPS, akurasi GPS, pengenal perangkat, serta hash SHA-256 berkas asli.</p>\n      <h2>Penyimpanan Privat &amp; Akses Terbatas</h2>\n      <p>Seluruh foto disimpan di object storage privat dan hanya dapat dibuka melalui Signed URL berbatas waktu maksimal 15 menit oleh pengguna berwenang dalam Satker yang sama.</p>\n      <p><a class=\"link\" href=\"landing.html\">Kembali ke halaman utama</a></p>\n    </div>\n  </section>\n</main>\n</body>\n</html>\n",
+  "raw_content": null,
+  "is_spa": null,
+  "extracted_text": null,
+  "publication_date": null,
+  "accessibility_tree": null,
+  "accessibility_error": null,
+  "accessibility_partial": false,
+  "headers": {
+    "Transfer-Encoding": "chunked",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "0",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"privacy.html\"",
+    "Content-Encoding": "gzip",
+    "Content-Type": "text/html; charset=utf-8",
+    "Date": "Sat, 12 Dec 2026 09:11:12 GMT",
+    "Etag": "W/\"1bce16266f29dfe5af9dba7f5b8ec26a\"",
+    "Last-Modified": "Sat, 12 Dec 2026 09:11:12 GMT",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    "X-Vercel-Cache": "MISS",
+    "X-Vercel-Id": "sin1::8r8wt-1797066672639-9f5c62e5db56"
+  },
+  "redirect_chain": [],
+  "console_errors": [],
+  "render_diagnostics": [],
+  "render_engine": null,
+  "render_ms": null,
+  "mode_used": "raw",
+  "too_large": false,
+  "error": null,
+  "ttfb_ms": 345,
+  "response_time_ms": 345,
+  "fetch_duration_ms": 360,
+  "content_bytes": 2128,
+  "structured_data": {
+    "block_count": 0,
+    "processed_count": 0,
+    "total_bytes": 0,
+    "truncated": false,
+    "blocks": []
+  },
+  "truncation": {
+    "limit": null,
+    "fields": {
+      "content": {
+        "original_chars": 2126,
+        "returned_chars": 2126,
+        "truncated": false
+      }
+    }
+  },
+  "output_written": false
+}

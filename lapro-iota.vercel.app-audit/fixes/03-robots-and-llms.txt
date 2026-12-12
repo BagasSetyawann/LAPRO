@@ -1,0 +1,77 @@
+# ==============================================================================
+# PART A: Fix frontend/vercel.json SPA catch-all so static SEO files do not soft-404
+# Currently "/((?!assets/|fonts/|favicon\.svg|share\.jpg).*)" serves index.html (HTTP 200)
+# for /robots.txt, /sitemap.xml, /llms.txt, and nonexistent URLs.
+# ==============================================================================
+# Replace the final catch-all rewrite in frontend/vercel.json with:
+# {
+#   "source": "/((?!assets/|fonts/|favicon\\.svg|share\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
+#   "destination": "/index.html"
+# }
+
+# ==============================================================================
+# PART B1: Option 1 (Recommended if LAPRO has a public landing page at /landing.html
+# and private admin dashboard routes behind /login, /dashboard, etc.)
+# Save as frontend/public/robots.txt
+# ==============================================================================
+User-agent: *
+Allow: /landing.html
+Allow: /privacy.html
+Allow: /terms.html
+Allow: /llms.txt
+Disallow: /dashboard
+Disallow: /activities
+Disallow: /users
+Disallow: /honorarium
+Disallow: /photos
+Disallow: /reviews
+Disallow: /map
+Disallow: /reports
+Disallow: /settings
+Disallow: /login
+Disallow: /mobile-google-auth.html
+
+Sitemap: https://lapro-iota.vercel.app/sitemap.xml
+
+# ==============================================================================
+# PART B2: Option 2 (Use ONLY if LAPRO is strictly internal Satker 7208 only
+# and should NOT appear in public Google or AI search results)
+# ==============================================================================
+# User-agent: *
+# Disallow: /
+
+# ==============================================================================
+# PART C: Ready-to-paste frontend/public/sitemap.xml (for Option 1)
+# ==============================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://lapro-iota.vercel.app/landing.html</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://lapro-iota.vercel.app/privacy.html</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://lapro-iota.vercel.app/terms.html</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+</urlset>
+
+# ==============================================================================
+# PART D: Ready-to-paste frontend/public/llms.txt (for Option 1)
+# ==============================================================================
+# LAPRO (Sistem Laporan Kegiatan Produksi)
+
+> Sistem dokumentasi kegiatan statistik lapangan offline-first dengan kamera internal, watermark otomatis, hash SHA-256, peta Leaflet, dan dashboard pemeriksaan terpusat untuk BPS Kabupaten Parigi Moutong (Satker 7208).
+
+## Halaman Publik Resmi
+
+- [Halaman Ikhtisar Aplikasi LAPRO](https://lapro-iota.vercel.app/landing.html): Arsitektur offline-first Android, alur sinkronisasi idempotent, keamanan Signed URL 15 menit, dan FAQ Satker 7208.
+- [Kebijakan Privasi LAPRO](https://lapro-iota.vercel.app/privacy.html): Data yang direkam (akun Google terdaftar, foto kamera internal, GPS, hash SHA-256) serta penyimpanan privat.
+- [Ketentuan Penggunaan LAPRO](https://lapro-iota.vercel.app/terms.html): Batasan akses akun Admin Kabupaten Satker 7208 dan aturan kamera internal.
+
+## Entitas Pengelola
+
+- [Portal Resmi BPS Kabupaten Parigi Moutong](https://parigimoutongkab.bps.go.id/): Situs resmi Badan Pusat Statistik Kabupaten Parigi Moutong (Satker 7208), Sulawesi Tengah.

@@ -1,19 +1,71 @@
 import { useState } from 'react';
+import { Archive } from 'lucide-react';
+import { apiClient, extractErrorMessage } from '../api/client';
 import { useActivities, useAdminPhotos, useUsers } from '../api/hooks';
 import { AdminLayout } from '../components/AdminLayout';
 import { PhotoDetailModal } from '../components/PhotoDetailModal';
 import { VerificationBadge } from '../components/StatusBadge';
 import { UploadStatus, VerificationStatus } from '../types/api';
 
+function getMonthBounds(ym: string): { from: string; to: string } {
+  const [yStr, mStr] = ym.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m) return { from: '', to: '' };
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    from: `${yStr}-${mStr}-01`,
+    to: `${yStr}-${mStr}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
+
 export function PhotosPage() {
   const [activityId, setActivityId] = useState('');
   const [userId, setUserId] = useState('');
+  const [month, setMonth] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [uploadStatus, setUploadStatus] = useState<UploadStatus | ''>('');
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus | ''>('');
   const [page, setPage] = useState(1);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [zipError, setZipError] = useState<string | null>(null);
+
+  const handleDownloadZip = async () => {
+    setZipError(null);
+    setDownloadingZip(true);
+    try {
+      const response = await apiClient.get<Blob>('/admin/reports', {
+        params: {
+          format: 'zip',
+          photoType: 'watermarked',
+          activityId: activityId || undefined,
+          userId: userId || undefined,
+          verificationStatus: verificationStatus || undefined,
+          ...(month
+            ? { month }
+            : {
+                dateFrom: dateFrom || undefined,
+                dateTo: dateTo || undefined,
+              }),
+        },
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(response.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LAPRO_7208_Foto_${month || new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setZipError(extractErrorMessage(err));
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
 
   const { data: activitiesRes } = useActivities({ page: 1 });
   const { data: workers } = useUsers({ role: 'field_worker' });
@@ -33,10 +85,26 @@ export function PhotosPage() {
   return (
     <AdminLayout
       title="Galeri Dokumentasi"
-      subtitle="Telusuri dokumentasi lapangan dengan filter server-side, perbandingan foto asli vs watermark, dan metadata GPS."
+      subtitle="Telusuri dokumentasi lapangan dengan filter server-side, perbandingan foto asli vs watermark, dan unduh ZIP admin."
+      actions={
+        <button
+          type="button"
+          disabled={downloadingZip}
+          onClick={handleDownloadZip}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] disabled:opacity-50 text-white text-xs font-medium"
+        >
+          <Archive className="w-4 h-4" />
+          <span>{downloadingZip ? 'Menyiapkan ZIP...' : 'Unduh ZIP Foto'}</span>
+        </button>
+      }
     >
       <div className="space-y-4">
-        <div className="bg-white border border-[#d4dad6] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+        {zipError && (
+          <div className="p-3 rounded-lg bg-[#fee2e2] border border-[#ef4444]/40 text-xs text-[#7f1d1d]">
+            {zipError}
+          </div>
+        )}
+        <div className="bg-white border border-[#d4dad6] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-7 gap-3 text-xs">
           <select
             value={activityId}
             onChange={(e) => {
@@ -70,10 +138,31 @@ export function PhotosPage() {
           </select>
 
           <input
+            type="month"
+            value={month}
+            onChange={(e) => {
+              const val = e.target.value;
+              setMonth(val);
+              if (val) {
+                const bounds = getMonthBounds(val);
+                setDateFrom(bounds.from);
+                setDateTo(bounds.to);
+              } else {
+                setDateFrom('');
+                setDateTo('');
+              }
+              setPage(1);
+            }}
+            aria-label="Filter bulan"
+            className="rounded-lg border border-[#d4dad6] px-2.5 py-2 bg-white"
+          />
+
+          <input
             type="date"
             value={dateFrom}
             onChange={(e) => {
               setDateFrom(e.target.value);
+              if (e.target.value) setMonth('');
               setPage(1);
             }}
             aria-label="Dari tanggal"
@@ -85,6 +174,7 @@ export function PhotosPage() {
             value={dateTo}
             onChange={(e) => {
               setDateTo(e.target.value);
+              if (e.target.value) setMonth('');
               setPage(1);
             }}
             aria-label="Sampai tanggal"

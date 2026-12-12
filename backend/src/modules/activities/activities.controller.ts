@@ -13,6 +13,18 @@ export const activitiesController = {
     }
   },
 
+  async workerCompliance(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const data = await activitiesService.getWorkerCompliance(
+        req.user!.id,
+        req.user!.satkerCode,
+      );
+      sendSuccess(res, data);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async detailWorker(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const item = await activitiesService.getForWorker(

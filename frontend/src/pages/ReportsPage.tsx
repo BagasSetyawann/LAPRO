@@ -12,6 +12,8 @@ export function ReportsPage() {
   const [verificationStatus, setVerificationStatus] = useState<VerificationStatus | ''>('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [month, setMonth] = useState('');
+  const [photoType, setPhotoType] = useState<'watermarked' | 'original' | 'both'>('watermarked');
   const [downloading, setDownloading] = useState<'pdf' | 'excel' | 'zip' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -23,6 +25,7 @@ export function ReportsPage() {
     verificationStatus: verificationStatus || undefined,
     dateFrom: dateFrom || undefined,
     dateTo: dateTo || undefined,
+    month: month || undefined,
   });
 
   const handleDownload = async (format: 'pdf' | 'excel' | 'zip') => {
@@ -37,15 +40,18 @@ export function ReportsPage() {
           verificationStatus: verificationStatus || undefined,
           dateFrom: dateFrom || undefined,
           dateTo: dateTo || undefined,
+          month: month || undefined,
+          photoType,
         },
         responseType: 'blob',
       });
 
       const ext = format === 'pdf' ? 'pdf' : format === 'excel' ? 'xlsx' : 'zip';
+      const suffix = month || new Date().toISOString().slice(0, 10);
       const url = window.URL.createObjectURL(response.data);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `LAPRO_7208_Laporan_${new Date().toISOString().slice(0, 10)}.${ext}`;
+      a.download = `LAPRO_7208_${format === 'zip' ? 'Arsip_Foto' : 'Laporan'}_${suffix}.${ext}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -100,7 +106,7 @@ export function ReportsPage() {
           </div>
         )}
 
-        <div className="bg-white border border-[#d4dad6] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div className="bg-white border border-[#d4dad6] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 text-xs">
           <select
             value={activityId}
             onChange={(e) => setActivityId(e.target.value)}
@@ -139,15 +145,48 @@ export function ReportsPage() {
           </select>
 
           <input
+            type="month"
+            value={month}
+            onChange={(e) => {
+              setMonth(e.target.value);
+              if (e.target.value) {
+                setDateFrom('');
+                setDateTo('');
+              }
+            }}
+            aria-label="Filter bulan foto"
+            className="rounded-lg border border-[#d4dad6] px-2.5 py-2 bg-white"
+          />
+
+          <select
+            value={photoType}
+            onChange={(e) =>
+              setPhotoType(e.target.value as 'watermarked' | 'original' | 'both')
+            }
+            aria-label="Jenis berkas ZIP foto"
+            className="rounded-lg border border-[#d4dad6] px-2.5 py-2 bg-white"
+          >
+            <option value="watermarked">ZIP: Foto Watermark</option>
+            <option value="original">ZIP: Foto Asli</option>
+            <option value="both">ZIP: Asli + Watermark</option>
+          </select>
+
+          <input
             type="date"
             value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              if (e.target.value) setMonth('');
+            }}
             className="rounded-lg border border-[#d4dad6] px-2.5 py-2"
           />
           <input
             type="date"
             value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              if (e.target.value) setMonth('');
+            }}
             className="rounded-lg border border-[#d4dad6] px-2.5 py-2"
           />
         </div>

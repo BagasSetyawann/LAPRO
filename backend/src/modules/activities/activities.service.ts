@@ -1,6 +1,11 @@
 import { ActivityStatus } from '@prisma/client';
 import { recordAuditLog } from '../../utils/audit';
 import { AppError } from '../../utils/response';
+import {
+  formatMonthKey,
+  getCurrentWitaYearMonth,
+  getMonthDateRange,
+} from '../honorarium/honorarium.parser';
 import { honorariumService } from '../honorarium/honorarium.service';
 import { activitiesRepository } from './activities.repository';
 import {
@@ -10,13 +15,23 @@ import {
 } from './activities.schema';
 
 export const activitiesService = {
-  async listForWorker(userId: string, satkerCode: string) {
+  async listForWorker(userId: string, satkerCode: string, now = new Date()) {
     try {
-      await honorariumService.ensureWorkerSheetAssignments(userId, satkerCode);
+      await honorariumService.ensureWorkerSheetAssignments(userId, satkerCode, now);
     } catch {
       // Non-fatal: tetapkan daftar kegiatan lokal dari database jika sheet sementara tidak terjangkau
     }
-    const items = await activitiesRepository.listWorkerActivities(userId, satkerCode);
+    const currentWita = getCurrentWitaYearMonth(now);
+    const { startDate, endDate } = getMonthDateRange(
+      currentWita.year,
+      currentWita.month,
+    );
+    const items = await activitiesRepository.listWorkerActivitiesInRange(
+      userId,
+      satkerCode,
+      startDate,
+      endDate,
+    );
     return items.map((a) => ({
       id: a.id,
       activityCode: a.activityCode,
@@ -29,6 +44,29 @@ export const activitiesService = {
       assignedAt: a.assignments[0]?.assignedAt ?? null,
       myPhotoCount: a._count.photos,
     }));
+  },
+
+  async getWorkerCompliance(userId: string, satkerCode: string, now = new Date()) {
+    const currentWita = getCurrentWitaYearMonth(now);
+    const currentMonth = formatMonthKey(currentWita.year, currentWita.month);
+    const [currentActivities, prevCompliance] = await Promise.all([
+      this.listForWorker(userId, satkerCode, now),
+      honorariumService.getMissingPreviousMonthActivities(userId, satkerCode, now),
+    ]);
+
+    const missingCurrentActivities = currentActivities.filter(
+      (a) => a.status === 'active' && a.myPhotoCount === 0,
+    );
+
+    return {
+      currentMonth,
+      previousMonth: prevCompliance.previousMonth,
+      missingCurrentMonthCount: missingCurrentActivities.length,
+      missingCurrentActivities,
+      missingPreviousCount: prevCompliance.missingActivities.length,
+      missingPreviousActivities: prevCompliance.missingActivities,
+      honorariumLocked: prevCompliance.missingActivities.length > 0,
+    };
   },
 
   async getForWorker(activityId: string, userId: string, satkerCode: string) {

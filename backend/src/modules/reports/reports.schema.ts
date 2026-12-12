@@ -7,6 +7,7 @@ export const reportsQuerySchema = z.object({
   verificationStatus: z.enum(['pending', 'accepted', 'rejected']).optional(),
   dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  month: z.string().trim().min(4).max(32).optional(),
   photoType: z.enum(['watermarked', 'original', 'both']).default('watermarked'),
 });
 

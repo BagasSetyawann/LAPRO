@@ -21,7 +21,41 @@ export const activitiesRepository = {
         },
         _count: {
           select: {
-            photos: { where: { userId } },
+            photos: { where: { userId, uploadStatus: 'uploaded' } },
+          },
+        },
+      },
+      orderBy: [{ startDate: 'desc' }, { name: 'asc' }],
+    });
+  },
+
+  async listWorkerActivitiesInRange(
+    userId: string,
+    satkerCode: string,
+    rangeStart: Date,
+    rangeEnd: Date,
+  ) {
+    return prisma.activity.findMany({
+      where: {
+        satkerCode,
+        deletedAt: null,
+        startDate: { lte: rangeEnd },
+        endDate: { gte: rangeStart },
+        assignments: {
+          some: {
+            userId,
+            revokedAt: null,
+          },
+        },
+      },
+      include: {
+        assignments: {
+          where: { userId, revokedAt: null },
+          select: { id: true, assignedAt: true },
+        },
+        _count: {
+          select: {
+            photos: { where: { userId, uploadStatus: 'uploaded' } },
           },
         },
       },
@@ -46,7 +80,7 @@ export const activitiesRepository = {
         },
         _count: {
           select: {
-            photos: { where: { userId } },
+            photos: { where: { userId, uploadStatus: 'uploaded' } },
           },
         },
       },

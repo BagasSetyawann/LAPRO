@@ -1,0 +1,3 @@
+{
+  "llms_txt": "# LAPRO: aplikasi dokumentasi kegiatan lapangan BPS\n\n> Sistem dokumentasi lapangan offline-first dengan kamera internal, watermark otomatis, peta Leaflet, dan pemeriksaan terpusat untuk BPS Satker 7208.\n\n## Pages\n\n- [Skip to content](https://lapro-iota.vercel.app/landing.html)\n- [Start app dashboard](https://lapro-iota.vercel.app/index.html)\n- [Privasi](https://lapro-iota.vercel.app/privacy.html)\n- [Ketentuan](https://lapro-iota.vercel.app/terms.html)\n\n## Optional\n\n- TODO: secondary links agents may skip\n"
+}

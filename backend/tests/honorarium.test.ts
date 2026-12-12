@@ -6,7 +6,11 @@ import { hashPassword } from '../src/utils/password';
 import { authService } from '../src/modules/auth/auth.service';
 import {
   buildSheetActivityCode,
+  formatMonthKey,
   getAllowedMonthsForWorker,
+  getCurrentWitaYearMonth,
+  getMonthDateRange,
+  getPreviousYearMonth,
   isFutureMonth,
   parseCsv,
   parseHonorariumSheet,
@@ -415,5 +419,143 @@ TOTAL,,,3,TOTAL,"243,000","243,000"`;
     expect(sunikRes.body.data.monthlyLimit).toBe(1000000);
     expect(sunikRes.body.data.record.status).toBe('MELEBIHI');
     expect(sunikRes.body.data.record.excessAmount).toBe(912000);
+  });
+
+  it('filters mobile activities to current month, locks current honorarium until previous-month photo uploaded, and allows Admin monthly/activity ZIP download', async () => {
+    const curYm = getCurrentWitaYearMonth();
+    const prevYm = getPreviousYearMonth(curYm.year, curYm.month);
+    const curMonthKey = formatMonthKey(curYm.year, curYm.month);
+    const prevMonthKey = formatMonthKey(prevYm.year, prevYm.month);
+    const curRange = getMonthDateRange(curYm.year, curYm.month);
+    const prevRange = getMonthDateRange(prevYm.year, prevYm.month);
+
+    setHonorariumFetcherForTest(async (monthKey) =>
+      monthKey === prevMonthKey ? '' : SAMPLE_DASHPROD_CSV,
+    );
+
+    const adminRow = await prisma.user.findUniqueOrThrow({
+      where: { googleEmail: 'admin.honor@bps7208.go.id' },
+    });
+    const suebRow = await prisma.user.findUniqueOrThrow({
+      where: { googleEmail: 'sueb.7208@gmail.com' },
+    });
+
+    const curActivity = await prisma.activity.create({
+      data: {
+        activityCode: `CUR-${curYm.year}${String(curYm.month).padStart(2, '0')}`,
+        name: 'Kegiatan Bulan Berjalan',
+        startDate: curRange.startDate,
+        endDate: curRange.endDate,
+        satkerCode: '7208',
+        status: 'active',
+        createdBy: adminRow.id,
+      },
+    });
+    const prevActivity = await prisma.activity.create({
+      data: {
+        activityCode: `PREV-${prevYm.year}${String(prevYm.month).padStart(2, '0')}`,
+        name: 'Kegiatan Bulan Lalu',
+        startDate: prevRange.startDate,
+        endDate: prevRange.endDate,
+        satkerCode: '7208',
+        status: 'active',
+        createdBy: adminRow.id,
+      },
+    });
+
+    await prisma.activityAssignment.createMany({
+      data: [
+        { activityId: curActivity.id, userId: suebRow.id, assignedBy: adminRow.id },
+        { activityId: prevActivity.id, userId: suebRow.id, assignedBy: adminRow.id },
+      ],
+    });
+
+    // 1. Mobile GET /activities must only list current-month activities (not prevActivity)
+    const workerActsRes = await request(app)
+      .get('/api/v1/activities')
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(workerActsRes.status).toBe(200);
+    const actIds = (workerActsRes.body.data as Array<{ id: string }>).map((a) => a.id);
+    expect(actIds).toContain(curActivity.id);
+    expect(actIds).not.toContain(prevActivity.id);
+
+    // 2. Compliance endpoint reports 1 missing previous-month activity & honorariumLocked=true
+    const compBefore = await request(app)
+      .get('/api/v1/activities/compliance')
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(compBefore.status).toBe(200);
+    expect(compBefore.body.data.honorariumLocked).toBe(true);
+    expect(compBefore.body.data.missingPreviousCount).toBe(1);
+    expect(compBefore.body.data.missingPreviousActivities[0].id).toBe(prevActivity.id);
+
+    // 3. Current-month honorarium is locked, while past month remains viewable
+    const lockedRes = await request(app)
+      .get('/api/v1/honorarium/me')
+      .query({ month: curMonthKey })
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(lockedRes.status).toBe(200);
+    expect(lockedRes.body.data.locked).toBe(true);
+    expect(lockedRes.body.data.record).toBeNull();
+    expect(lockedRes.body.data.missingPreviousActivities).toHaveLength(1);
+
+    const pastRes = await request(app)
+      .get('/api/v1/honorarium/me')
+      .query({ month: 'JANUARI 2026' })
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(pastRes.status).toBe(200);
+    expect(pastRes.body.data.locked).toBe(false);
+    expect(pastRes.body.data.record.nama).toBe('Sueb');
+
+    // 4. Upload a photo for prevActivity -> current-month honorarium unlocks automatically
+    await prisma.photo.create({
+      data: {
+        id: '77777777-7777-4777-8777-777777777701',
+        userId: suebRow.id,
+        activityId: prevActivity.id,
+        originalKey: `originals/7208/${prevActivity.id}/p1.jpg`,
+        watermarkedKey: `watermarked/7208/${prevActivity.id}/p1.jpg`,
+        latitude: -0.82,
+        longitude: 120.17,
+        gpsAccuracy: 8.5,
+        capturedAt: prevRange.startDate,
+        deviceTimezone: 'Asia/Makassar',
+        deviceIdentifier: 'android-test',
+        fileHash: 'b'.repeat(64),
+        fileSize: 1024,
+        mimeType: 'image/jpeg',
+        uploadStatus: 'uploaded',
+        verificationStatus: 'pending',
+        metadata: {},
+      },
+    });
+
+    const unlockedRes = await request(app)
+      .get('/api/v1/honorarium/me')
+      .query({ month: curMonthKey })
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(unlockedRes.status).toBe(200);
+    expect(unlockedRes.body.data.locked).toBe(false);
+    expect(unlockedRes.body.data.record.nama).toBe('Sueb');
+
+    // 5. Admin-only ZIP download by month or activityId
+    const workerZip = await request(app)
+      .get('/api/v1/admin/reports')
+      .query({ format: 'zip', month: `${curYm.year}-${String(curYm.month).padStart(2, '0')}` })
+      .set('Authorization', `Bearer ${workerSuebToken}`);
+    expect(workerZip.status).toBe(403);
+
+    const adminMonthZip = await request(app)
+      .get('/api/v1/admin/reports')
+      .query({ format: 'zip', month: `${prevYm.year}-${String(prevYm.month).padStart(2, '0')}` })
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminMonthZip.status).toBe(200);
+    expect(adminMonthZip.headers['content-type']).toContain('application/zip');
+
+    const adminActivityZip = await request(app)
+      .get('/api/v1/admin/reports')
+      .query({ format: 'zip', activityId: prevActivity.id })
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminActivityZip.status).toBe(200);
+    expect(adminActivityZip.headers['content-disposition']).toContain(prevActivity.activityCode);
   });
 });

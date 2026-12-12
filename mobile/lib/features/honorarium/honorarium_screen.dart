@@ -8,10 +8,14 @@ class HonorariumScreen extends StatefulWidget {
     super.key,
     required this.user,
     required this.apiClient,
+    this.onOpenCatchUpCapture,
+    this.refreshSignal = 0,
   });
 
   final LaproUser user;
   final LaproApiClient apiClient;
+  final Future<void> Function(ActivityModel activity)? onOpenCatchUpCapture;
+  final int refreshSignal;
 
   @override
   State<HonorariumScreen> createState() => _HonorariumScreenState();
@@ -27,6 +31,14 @@ class _HonorariumScreenState extends State<HonorariumScreen> {
   void initState() {
     super.initState();
     _loadHonorarium();
+  }
+
+  @override
+  void didUpdateWidget(covariant HonorariumScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshSignal != widget.refreshSignal) {
+      _loadHonorarium(month: _selectedMonth, refresh: true);
+    }
   }
 
   Future<void> _loadHonorarium({String? month, bool refresh = false}) async {
@@ -180,7 +192,99 @@ class _HonorariumScreenState extends State<HonorariumScreen> {
                   style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
                 ),
               ),
-            if (!data.matched)
+            if (data.locked)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFEF4444)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.lock_outline, size: 22, color: Color(0xFFB91C1C)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Honorarium ${data.month ?? 'Bulan Ini'} Terkunci',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF7F1D1D),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      data.lockReason ??
+                          'Kirim foto dokumentasi kegiatan bulan sebelumnya untuk membuka honorarium bulan ini.',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+                    ),
+                    if (data.missingPreviousActivities.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Kegiatan bulan lalu yang belum difoto:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF7F1D1D),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...data.missingPreviousActivities.map(
+                        (act) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFFCA5A5)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                act.name,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${act.activityCode} · ${act.startDate} s.d. ${act.endDate}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF424A45),
+                                ),
+                              ),
+                              if (widget.onOpenCatchUpCapture != null) ...[
+                                const SizedBox(height: 8),
+                                ElevatedButton.icon(
+                                  onPressed: () => widget.onOpenCatchUpCapture!(act),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFB91C1C),
+                                    foregroundColor: Colors.white,
+                                    minimumSize: const Size.fromHeight(38),
+                                  ),
+                                  icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                                  label: const Text('Ambil Foto Susulan'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              )
+            else if (!data.matched)
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(

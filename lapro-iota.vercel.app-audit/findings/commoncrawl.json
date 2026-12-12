@@ -1,0 +1,5 @@
+{
+  "domain": "lapro-iota.vercel.app",
+  "status": "unavailable",
+  "reason": "commoncrawl_graph.py exceeded 45s timeout fetching Common Crawl Web Graph index"
+}

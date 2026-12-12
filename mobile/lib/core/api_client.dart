@@ -139,6 +139,11 @@ class LaproApiClient {
         .toList();
   }
 
+  Future<WorkerComplianceModel> fetchWorkerCompliance() async {
+    final data = await _authorizedGet('/activities/compliance') as Map<String, dynamic>;
+    return WorkerComplianceModel.fromJson(data);
+  }
+
   Future<WorkerHonorariumModel> fetchMyHonorarium({
     String? month,
     bool refresh = false,

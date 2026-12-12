@@ -81,6 +81,18 @@ export function getYearMonths(year: number): string[] {
   return INDONESIAN_MONTHS.map((m) => `${m} ${year}`);
 }
 
+export function formatMonthKey(year: number, month: number): string {
+  const safeIdx = Math.min(Math.max(1, month), 12) - 1;
+  return `${INDONESIAN_MONTHS[safeIdx]} ${year}`;
+}
+
+export function getPreviousYearMonth(year: number, month: number): { year: number; month: number } {
+  if (month <= 1) {
+    return { year: year - 1, month: 12 };
+  }
+  return { year, month: month - 1 };
+}
+
 export function getCurrentWitaYearMonth(now = new Date()): { year: number; month: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Makassar',

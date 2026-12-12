@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Plus, RefreshCw, UserCheck, X } from 'lucide-react';
-import { extractErrorMessage } from '../api/client';
+import { Download, Plus, RefreshCw, UserCheck, X } from 'lucide-react';
+import { apiClient, extractErrorMessage } from '../api/client';
 import {
   useActivities,
   useAssignWorkers,
@@ -32,6 +32,35 @@ export function ActivitiesPage() {
 
   const [syncMonth, setSyncMonth] = useState('');
   const [syncBanner, setSyncBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [downloadingActId, setDownloadingActId] = useState<string | null>(null);
+
+  const handleDownloadActivityZip = async (act: ActivityItem) => {
+    setDownloadingActId(act.id);
+    setSyncBanner(null);
+    try {
+      const response = await apiClient.get<Blob>('/admin/reports', {
+        params: {
+          format: 'zip',
+          activityId: act.id,
+          photoType: 'watermarked',
+        },
+        responseType: 'blob',
+      });
+      const safeCode = act.activityCode.replace(/[^A-Za-z0-9_-]+/g, '_');
+      const url = window.URL.createObjectURL(response.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `LAPRO_7208_${safeCode}_Foto.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setSyncBanner({ type: 'err', text: extractErrorMessage(err) });
+    } finally {
+      setDownloadingActId(null);
+    }
+  };
 
   const activeYear = honorConfig?.activeYear ?? 2026;
   const monthOptions = [
@@ -264,6 +293,16 @@ export function ActivitiesPage() {
                         <ActivityStatusBadge status={act.status} />
                       </td>
                       <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={act.photoCount === 0 || downloadingActId === act.id}
+                          onClick={() => handleDownloadActivityZip(act)}
+                          title="Unduh arsip ZIP seluruh foto pada kegiatan ini"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#d4dad6] bg-white hover:bg-[#eceee9] disabled:opacity-45 text-xs font-medium"
+                        >
+                          <Download className="w-3.5 h-3.5 text-[#15803d]" />
+                          <span>{downloadingActId === act.id ? 'ZIP...' : 'Unduh Foto'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => openAssignModal(act)}

@@ -343,6 +343,7 @@ export function useReports(filters: {
   verificationStatus?: VerificationStatus;
   dateFrom?: string;
   dateTo?: string;
+  month?: string;
 }) {
   return useQuery({
     queryKey: ['admin-reports', filters],

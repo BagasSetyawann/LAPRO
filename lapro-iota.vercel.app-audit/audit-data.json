@@ -1,0 +1,945 @@
+{
+  "meta": {
+    "domain": "lapro-iota.vercel.app",
+    "url": "https://lapro-iota.vercel.app/",
+    "audit_date": "2026-12-12",
+    "pages_crawled": 1,
+    "html_pages": 5,
+    "sitemap_urls": 0,
+    "data_sources": [
+      "fetch_page.py",
+      "render_page.py (--mode never)",
+      "sitemap_discovery.py",
+      "crawl_site.py",
+      "keyword_discover.py",
+      "transport_check.py",
+      "page_checks.py",
+      "parse_html.py",
+      "content_quality.py",
+      "agentic_check.py",
+      "preload_check.py",
+      "agentic_fix.py",
+      "WebSearch"
+    ],
+    "unavailable": [
+      "Playwright Chromium rendering/screenshots (sandbox proxy MITM CA untrusted by Chromium: net::ERR_CERT_AUTHORITY_INVALID)",
+      "Google Search Console (GSC)",
+      "Google Analytics 4 (GA4)",
+      "Chrome UX Report (CrUX)",
+      "PageSpeed Insights (PSI)",
+      "DataForSEO",
+      "Moz Link Explorer",
+      "Bing Webmaster Tools",
+      "Common Crawl Web Graph (timed out >45s)"
+    ]
+  },
+  "summary": {
+    "health_score": 41,
+    "business_type": "Government / Agency Field-Operations Web Application & Admin Portal (BPS Kabupaten Parigi Moutong, Satker 7208)",
+    "top_findings": [
+      "Critical: Vercel SPA catch-all rewrite returns HTTP 200 HTML soft-404s for /robots.txt, /sitemap.xml, /llms.txt, and unknown URLs.",
+      "Critical: Real 19.7 KB public product page (/landing.html) plus /privacy.html and /terms.html are completely orphaned from / (empty 731-byte CSR login shell) and missing from any sitemap.",
+      "High: Zero JSON-LD structured data and missing <link rel='canonical'> across all 4 inspected URLs; /landing.html links to index.html instead of /.",
+      "High: site:lapro-iota.vercel.app has 0 indexed pages in WebSearch, causing 'LAPRO + BPS Kabupaten Parigi Moutong' to be conflated with SP4N-LAPOR!.",
+      "Medium: /landing.html loads 12 blocking stylesheets and 8 SVG images without width/height attributes; root / ships a 611 KB JS bundle for a login screen."
+    ],
+    "quick_wins": [
+      "Decide public-vs-private intent and exclude robots.txt, sitemap.xml, and llms.txt from frontend/vercel.json catch-all rewrite.",
+      "Link /landing.html from / (or promote /landing.html to /) and publish sitemap.xml + robots.txt.",
+      "Deploy verified GovernmentOrganization + WebApplication JSON-LD and self-referencing canonical tags on /landing.html, /privacy.html, and /terms.html.",
+      "Fix og:image to absolute https://lapro-iota.vercel.app/share.jpg and add width/height to all 8 SVG icons on /landing.html.",
+      "Add <meta name='robots' content='noindex, nofollow'> on /mobile-google-auth.html and private admin shell routes."
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technical SEO",
+      "score": 38,
+      "weight": 22,
+      "what_works": [
+        "Single-hop permanent HTTP-to-HTTPS 308 redirect (http://lapro-iota.vercel.app/ -> https://lapro-iota.vercel.app/).",
+        "Strong HSTS header sent: Strict-Transport-Security: max-age=63072000; includeSubDomains; preload.",
+        "Fast Vercel Singapore edge (sin1) response with 101 ms TTFB and X-Vercel-Cache: HIT."
+      ],
+      "findings": [
+        {
+          "title": "Vercel SPA catch-all rewrite creates HTTP 200 soft-404s for /robots.txt, /sitemap.xml, /llms.txt, and unknown URLs",
+          "severity": "Critical",
+          "description": "Live HTTP probes confirm /robots.txt, /sitemap.xml, /sitemap_index.xml, /sitemap-index.xml, /wp-sitemap.xml, /llms.txt, and /nonexistent-seo-check-404 all return HTTP 200 text/html (729-731 bytes of index.html). sitemap_discovery.py failed every sitemap check with 'DOCTYPE is not allowed in sitemap XML'. Confirmed in frontend/vercel.json: the negative lookahead excludes only assets/, fonts/, favicon.svg, and share.jpg.",
+          "recommendation": "Exclude robots.txt, sitemap.xml, and llms.txt from the catch-all rewrite in frontend/vercel.json, publish static files in frontend/public/, and implement a proper 404 route/status policy.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Run curl -I on /robots.txt (expect text/plain), /sitemap.xml (expect application/xml), and /nonexistent-seo-check-404 (expect 404 or explicit noindex policy)."
+        },
+        {
+          "title": "Public landing page (/landing.html), /privacy.html, and /terms.html are completely orphaned from /",
+          "severity": "Critical",
+          "description": "Root / serves an empty React CSR shell (index.html, 731 bytes, 0 links in raw HTML) whose router (frontend/src/App.tsx) redirects all unauthenticated routes to /login. Meanwhile, the real 19,700-byte public overview (/landing.html), /privacy.html (2,126 bytes), and /terms.html (2,043 bytes) are live on Vercel but never linked from / or any sitemap, so crawlers never discover them.",
+          "recommendation": "Decide public vs private architecture: either serve the public overview at / (moving admin login/dashboard to /login and /dashboard with noindex) or link /landing.html from / and list public pages in /sitemap.xml.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run crawl_site.py on https://lapro-iota.vercel.app and verify pages_crawled >= 3 including /landing.html, /privacy.html, and /terms.html."
+        },
+        {
+          "title": "www and apex hostnames are not consolidated (www.lapro-iota.vercel.app vs lapro-iota.vercel.app)",
+          "severity": "Medium",
+          "description": "transport_check.py flagged www-not-consolidated: both lapro-iota.vercel.app and www.lapro-iota.vercel.app resolve without redirecting to a single canonical host, risking duplicate-host split if ever linked.",
+          "recommendation": "Configure a 308 host redirect in Vercel Domain Settings (or migrate to an official bps.go.id subdomain with single-host canonical redirect).",
+          "effort": "Low",
+          "surface": "Hosting/DNS",
+          "verify_check": "Re-run transport_check.py and confirm redirects.www.same_final_url is true."
+        },
+        {
+          "title": "Missing defensive HTTP security headers (CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy)",
+          "severity": "Low",
+          "description": "transport_check.py detected 0 security headers beyond HSTS: Content-Security-Policy, X-Content-Type-Options: nosniff, X-Frame-Options / frame-ancestors, Referrer-Policy, and Permissions-Policy are absent on live responses.",
+          "recommendation": "Add a headers block in frontend/vercel.json setting X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin, X-Frame-Options: DENY, Permissions-Policy, and a scoped CSP allowing accounts.google.com.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run transport_check.py and verify csp.present, x_content_type_options.ok, framing.ok, and referrer_policy.ok are true."
+        }
+      ]
+    },
+    {
+      "name": "Content Quality",
+      "score": 48,
+      "weight": 23,
+      "what_works": [
+        "landing.html scores 92 overall on content_quality.py with 0 filler score, 0 AI-slop pattern matches, and high information density (0.852).",
+        "Clear, concrete domain specifics on /landing.html: Satker 7208, Ubinan, KSA, SHA-256 hash, GPS 30 m warning threshold, and 15-minute Signed URL.",
+        "Authentic Indonesian terminology aligned with BPS Kabupaten Parigi Moutong operations."
+      ],
+      "findings": [
+        {
+          "title": "Root URL / renders zero visible body content without JavaScript (thin CSR login shell)",
+          "severity": "Critical",
+          "description": "crawl_site.py flagged https://lapro-iota.vercel.app/ in thin_pages_under_300w, and parse_html.py measured only 7 words in raw HTML (from <title> only; <div id='root'></div> is empty), while all application routes (/dashboard, /activities, /photos, /reviews, etc.) are gated behind RequireAdmin -> /login.",
+          "recommendation": "Avoid serving an un-noindex'd empty CSR shell as the primary public entry URL. Either serve SSR/static public product overview at / or mark private admin routes noindex and promote /landing.html.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Inspect raw HTML of the primary public URL and confirm >= 300 visible words without JavaScript."
+        },
+        {
+          "title": "landing.html (277 words) omits full expansion 'Sistem Laporan Kegiatan Produksi' and lacks enumerator onboarding guide",
+          "severity": "Medium",
+          "description": "parse_html.py measured 277 visible words on /landing.html. The full acronym expansion 'Sistem Laporan Kegiatan Produksi (LAPRO)' appears only on /privacy.html (83 words) and is missing on /landing.html, weakening entity disambiguation against SP4N-LAPOR!.",
+          "recommendation": "Add the full name 'Sistem Laporan Kegiatan Produksi (LAPRO)' into the hero answer block on /landing.html and expand practical guidance for mitra statistik (PCL/PML) and Admin Kabupaten.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Run parse_html.py on /landing.html and verify word_count >= 350 and presence of full acronym expansion in above-the-fold copy."
+        },
+        {
+          "title": "Legal pages (/privacy.html at 83 words, /terms.html at 71 words) lack data controller contact and retention details",
+          "severity": "Low",
+          "description": "page_checks.py measured 83 words on /privacy.html and 71 words on /terms.html with no clickable contact email (bps7208@bps.go.id) or link to official BPS Kabupaten Parigi Moutong portal (parigimoutongkab.bps.go.id).",
+          "recommendation": "Add verified Satker 7208 contact details, retention window policy (TO CONFIRM), and a link to https://parigimoutongkab.bps.go.id/ to strengthen institutional E-E-A-T.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Verify /privacy.html and /terms.html include Satker 7208 contact info and link to parigimoutongkab.bps.go.id."
+        }
+      ]
+    },
+    {
+      "name": "On-Page SEO",
+      "score": 52,
+      "weight": 20,
+      "what_works": [
+        "lang='id', charset UTF-8, and responsive viewport meta tag are configured on /, /landing.html, /privacy.html, and /terms.html.",
+        "landing.html has a clean heading outline (1 H1, 4 H2s, 9 H3s) with zero skipped heading levels.",
+        "landing.html title (47 chars) and meta description (146 chars) fit standard SERP display lengths."
+      ],
+      "findings": [
+        {
+          "title": "Missing <link rel='canonical'> across all 4 inspected URLs (/, /landing.html, /privacy.html, /terms.html)",
+          "severity": "High",
+          "description": "page_checks.py flagged missing-canonical on every inspected page. Worse, /landing.html, /privacy.html, and /terms.html link to href='index.html' instead of '/', creating a canonicalization split between '/' and '/index.html'.",
+          "recommendation": "Add self-referencing <link rel='canonical'> tags to /landing.html, /privacy.html, and /terms.html, and change all internal href='index.html' links to href='/'.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run page_checks.py on /, /landing.html, /privacy.html, and /terms.html and confirm canonical_status == 'ok'."
+        },
+        {
+          "title": "Root / lacks H1, Open Graph, Twitter Card, and noindex directive for private login shell",
+          "severity": "High",
+          "description": "page_checks.py on / found h1_count: 0, open_graph: {}, twitter_card: {}, meta_robots: null, and a 104-char meta description. Meanwhile /mobile-google-auth.html (5,780 bytes) also lacks noindex.",
+          "recommendation": "Add <meta name='robots' content='noindex, nofollow'> on /mobile-google-auth.html and on private admin/login shell routes (or add full H1/OG tags if / becomes public).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Inspect head of / and /mobile-google-auth.html with page_checks.py to confirm meta_robots or H1+OG compliance."
+        },
+        {
+          "title": "landing.html og:image uses relative path 'share.jpg' instead of absolute HTTPS URL",
+          "severity": "Medium",
+          "description": "parse_html.py on /landing.html extracted og:image: 'share.jpg' (relative) and no og:url, twitter:title, twitter:description, or twitter:image. Some social crawlers fail to resolve relative og:image URLs.",
+          "recommendation": "Update og:image to https://lapro-iota.vercel.app/share.jpg and add og:url plus matching twitter:* meta tags.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Verify parse_html.py reports absolute https://lapro-iota.vercel.app/share.jpg in open_graph['og:image']."
+        },
+        {
+          "title": "Short meta descriptions on /privacy.html (110 chars) and /terms.html (77 chars)",
+          "severity": "Low",
+          "description": "page_checks.py measured 110 chars on /privacy.html and 77 chars on /terms.html, below the 120-160 char optimal snippet target.",
+          "recommendation": "Apply the expanded 150-160 char descriptions from fixes/04-titles-and-descriptions.csv.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run page_checks.py on /privacy.html and /terms.html and verify meta_description_length is 120-160."
+        }
+      ]
+    },
+    {
+      "name": "Schema / Structured Data",
+      "score": 0,
+      "weight": 10,
+      "what_works": [
+        "Zero malformed JSON-LD blocks (no syntax errors to clean up before deployment)."
+      ],
+      "findings": [
+        {
+          "title": "Zero JSON-LD structured data detected across all pages (/, /landing.html, /privacy.html, /terms.html)",
+          "severity": "High",
+          "description": "parse_html.py and page_checks.py confirmed jsonld_blocks: 0 on every page. Search engines and AI answer engines lack machine-readable signals connecting LAPRO to BPS Kabupaten Parigi Moutong (Satker 7208, parigimoutongkab.bps.go.id).",
+          "recommendation": "Deploy verified-facts-only GovernmentOrganization and WebApplication JSON-LD from fixes/01-organization-schema.jsonld and fixes/02-webapp-schema.jsonld inside /landing.html <head>. Note: do NOT add FAQPage schema for Google SERP rich results (retired for all sites May 7, 2026).",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run parse_html.py on /landing.html and verify schema array contains GovernmentOrganization and WebApplication with zero invalid blocks."
+        }
+      ]
+    },
+    {
+      "name": "Performance (CWV)",
+      "score": 62,
+      "weight": 10,
+      "what_works": [
+        "Fast Vercel edge TTFB: 101 ms on / with Brotli (Content-Encoding: br) enabled on JS and CSS bundles.",
+        "Clean bfcache signals on both / and /landing.html (preload_check.py: no cache-control: no-store, no unload or beforeunload listeners).",
+        "Google GSI script on / uses async defer attributes."
+      ],
+      "findings": [
+        {
+          "title": "landing.html loads 12 separate render-blocking external stylesheets with zero preload or Speculation Rules hints",
+          "severity": "Medium",
+          "description": "Live /landing.html <head> declares 12 sequential blocking <link rel='stylesheet'> files (fonts/fonts.css + 11 CSS files under assets/). preload_check.py scored 50/100 with 0 preload_hints, 0 prerender_links, and 0 speculation_rules.",
+          "recommendation": "Bundle/minify the 11 CSS files for /landing.html via Vite build or inline critical CSS, and add preload hints for primary font/LCP assets plus Speculation Rules for key links.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Verify <link rel='stylesheet'> count in /landing.html drops to <= 2 and re-run preload_check.py to reach score >= 75."
+        },
+        {
+          "title": "Large single-chunk CSR JavaScript bundle on / (611,134 B uncompressed) plus Cache-Control: max-age=0 on HTML/assets",
+          "severity": "Medium",
+          "description": "Live bundle measurement shows /assets/index-CmLgUn4M.js is 611,134 bytes uncompressed (plus 44,184 bytes CSS) for a login screen before auth, and hashed assets/static resources returned Cache-Control: public, max-age=0, must-revalidate (note: /assets/* should use immutable caching; CrUX/PSI field INP/LCP/CLS unavailable without Google API key).",
+          "recommendation": "Code-split admin dashboard routes (/dashboard, /map with Leaflet, /reports) via React.lazy() so /login does not download the entire 611 KB bundle, and configure long-lived immutable Cache-Control on /assets/* in vercel.json.",
+          "effort": "Medium",
+          "surface": "Codebase/CMS",
+          "verify_check": "Check initial JS payload on /login after lazy-splitting and verify /assets/* Cache-Control includes max-age=31536000, immutable. Measure real LCP/INP/CLS once PSI/CrUX API key is configured."
+        }
+      ]
+    },
+    {
+      "name": "AI Search Readiness",
+      "score": 25,
+      "weight": 10,
+      "what_works": [
+        "WAF/edge UA matrix passes: all 9 tested user agents (browser, GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User) receive HTTP 200 without bot challenges."
+      ],
+      "findings": [
+        {
+          "title": "Root URL fails P0 primary-content-without-JS check (8 words without JS) and soft-404s /llms.txt and /.well-known/ai-catalog.json",
+          "severity": "Critical",
+          "description": "agentic_check.py failed P0 server-rendered (words_without_js: 8, js_shell_marker: true), failed P1 llms-txt (returns 729-byte HTML soft-404 instead of Markdown), failed P1 ard-catalog (/.well-known/ai-catalog.json returns HTML soft-404), and warned on http-404 (catch_all_200: true) and .well-known endpoints.",
+          "recommendation": "Deploy the static /llms.txt from fixes/03-robots-and-llms.txt (if choosing public landing option), exclude it from vercel.json catch-all rewrite, and ensure AI crawlers/fetchers land on server-rendered content rather than the empty CSR shell.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run agentic_check.py --ua-matrix on the public landing URL and verify server-rendered and llms-txt pass."
+        },
+        {
+          "title": "Brand and domain unindexed in WebSearch; 'LAPRO' + 'BPS Kabupaten Parigi Moutong' currently conflated with SP4N-LAPOR!",
+          "severity": "High",
+          "description": "In our 6-query Search & Entity Grounding Check (WebSearch Proxy), site:lapro-iota.vercel.app returned zero indexed pages, and both '\"LAPRO\" \"BPS Kabupaten Parigi Moutong\"' and '\"parigimoutongkab.bps.go.id\" LAPRO' caused search grounding to interpret 'LAPRO' as a typo for SP4N-LAPOR!.",
+          "recommendation": "Publish verified GovernmentOrganization + WebApplication JSON-LD, index the public landing page via sitemap.xml, and add an authoritative reference link from parigimoutongkab.bps.go.id (if LAPRO is intended for external/partner discovery).",
+          "effort": "Medium",
+          "surface": "Off-Site Accounts",
+          "verify_check": "Re-run the 6 WebSearch grounding queries on 2027-01-11 and confirm site:lapro-iota.vercel.app indexes /landing.html and stops conflating LAPRO with SP4N-LAPOR!."
+        }
+      ]
+    },
+    {
+      "name": "Images",
+      "score": 55,
+      "weight": 5,
+      "what_works": [
+        "All 8 SVG icons on /landing.html have accurate non-empty alt attributes (Android, PostgreSQL, Leaflet, Google, TypeScript).",
+        "Social preview image (/share.jpg, 80,481 bytes JPEG) and /favicon.svg (244 bytes SVG) resolve with HTTP 200."
+      ],
+      "findings": [
+        {
+          "title": "8 of 8 <img> elements on /landing.html lack explicit width and height attributes",
+          "severity": "Medium",
+          "description": "page_checks.py flagged images-missing-dimensions on all 8 SVG icons in /landing.html (android.svg, postgresql.svg, leaflet.svg, google.svg, typescript.svg), risking avoidable layout shift during font/CSS load.",
+          "recommendation": "Add explicit width and height attributes matching rendered dimensions to every <img> tag on /landing.html.",
+          "effort": "Low",
+          "surface": "Codebase/CMS",
+          "verify_check": "Re-run page_checks.py on /landing.html and confirm images.missing_dimensions == 0."
+        }
+      ]
+    }
+  ],
+  "keyword_opportunities": {
+    "data_source": "WebSearch (zero-paid-tool fallback)",
+    "note": "Monthly search volume, keyword difficulty score, and exact rank positions are unmeasured without GSC, DataForSEO, or Ahrefs.",
+    "items": [
+      {
+        "keyword": "lapro bps parigi moutong",
+        "cluster": "Brand",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic",
+          "AI Overview"
+        ],
+        "recommended_action": "Index /landing.html + add GovernmentOrganization/WebApplication schema + cross-link from parigimoutongkab.bps.go.id",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "lapro satker 7208",
+        "cluster": "Brand",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Include Satker 7208 prominently in H1/title/schema and submit sitemap.xml",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "sistem laporan kegiatan produksi lapro",
+        "cluster": "Brand",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Add full acronym expansion on /landing.html hero and description",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "dashboard admin bps kabupaten parigi moutong",
+        "cluster": "Portal Admin",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Clarify public overview at /landing.html vs noindex private admin login at /",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "aplikasi dokumentasi kegiatan lapangan bps",
+        "cluster": "Dokumentasi Lapangan",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "Organic"
+        ],
+        "recommended_action": "Optimize /landing.html title/H1 and add detailed workflow section",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "aplikasi dokumentasi lapangan mitra statistik bps",
+        "cluster": "Dokumentasi Lapangan",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "Organic"
+        ],
+        "recommended_action": "Preserve H1 targeting mitra statistik and add onboarding steps for PCL/PML",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "dashboard pengawasan dokumentasi statistik lapangan",
+        "cluster": "Monitoring Survei",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Expand inspection dashboard workflow section on /landing.html",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "aplikasi monitoring survei lapangan bps",
+        "cluster": "Monitoring Survei",
+        "intent": "Informational",
+        "est_difficulty": "High (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "AI Overview",
+          "Organic"
+        ],
+        "recommended_action": "Differentiate LAPRO (photo/geotag documentation Satker 7208) from national FASIH CAPI",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "dokumentasi kegiatan ubinan ksa bps",
+        "cluster": "Survei Produksi",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Add dedicated Ubinan & KSA documentation guide section or subpage",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "mitra statistik bps parigi moutong",
+        "cluster": "Mitra Daerah",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "High",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Cross-link from parigimoutongkab.bps.go.id and include onboarding FAQ for mitra",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "aplikasi kamera geotagging survei lapangan offline",
+        "cluster": "Teknologi Offline",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Highlight offline-first internal camera & 30 m GPS accuracy threshold",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "watermark otomatis foto kegiatan lapangan",
+        "cluster": "Teknologi Offline",
+        "intent": "Informational",
+        "est_difficulty": "Medium (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Detail dual-file architecture (original JPEG + watermarked copy)",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "verifikasi integritas foto survei hash sha256",
+        "cluster": "Keamanan Data",
+        "intent": "Informational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Expand security architecture block and link to /terms.html",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      },
+      {
+        "keyword": "kebijakan privasi lapro bps parigi moutong",
+        "cluster": "Legal & Trust",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Add canonical + full Satker 7208 contact + include in sitemap.xml",
+        "target_url": "https://lapro-iota.vercel.app/privacy.html"
+      },
+      {
+        "keyword": "ketentuan penggunaan lapro satker 7208",
+        "cluster": "Legal & Trust",
+        "intent": "Navigational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Add canonical + expand meta description + include in sitemap.xml",
+        "target_url": "https://lapro-iota.vercel.app/terms.html"
+      },
+      {
+        "keyword": "sinkronisasi antrean foto lapangan minim sinyal",
+        "cluster": "Teknologi Offline",
+        "intent": "Informational",
+        "est_difficulty": "Low (SERP-inferred)",
+        "opportunity": "Medium",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "current_ranking": "Not in top 10 (WebSearch)",
+        "serp_features": [
+          "Organic"
+        ],
+        "recommended_action": "Document rural Parigi Moutong connectivity workflow (Ampibabo, Torue, Sausu, Parigi)",
+        "target_url": "https://lapro-iota.vercel.app/landing.html"
+      }
+    ]
+  },
+  "paa_and_questions": {
+    "data_source": "Question-mining fallback (live Google PAA box hidden in WebSearch)",
+    "items": [
+      {
+        "question": "Apa kepanjangan dan fungsi aplikasi LAPRO BPS Kabupaten Parigi Moutong?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "TOFU",
+        "answered_on_site": false,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Mengapa akun Google baru belum bisa membuka aplikasi LAPRO?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "BOFU",
+        "answered_on_site": true,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Apakah dokumentasi lapangan LAPRO bisa berjalan saat offline tanpa sinyal?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": true,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Apakah berkas foto asli dokumentasi berubah setelah diberi watermark otomatis?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": true,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "Direct answer block"
+      },
+      {
+        "question": "Apa perbedaan LAPRO dengan aplikasi FASIH BPS?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "Comparison table"
+      },
+      {
+        "question": "Bagaimana cara akses dan pendaftaran akun mitra statistik pada Satker 7208?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "BOFU",
+        "answered_on_site": false,
+        "target_url": "https://lapro-iota.vercel.app/landing.html",
+        "serp_format": "How-to steps"
+      },
+      {
+        "question": "Mengapa foto dari galeri perangkat tidak diizinkan di LAPRO?",
+        "source_type": "inferred_question",
+        "intent": "Informational",
+        "funnel_stage": "MOFU",
+        "answered_on_site": false,
+        "target_url": "https://lapro-iota.vercel.app/terms.html",
+        "serp_format": "Direct answer block"
+      }
+    ]
+  },
+  "competitor_comparison": {
+    "selection_method": "Comparable official Indonesian BPS portals and regional field monitoring systems observed via WebSearch",
+    "competitors": [
+      "parigimoutongkab.bps.go.id",
+      "bps.go.id (FASIH / ICS)",
+      "bpskalbar.id"
+    ],
+    "dimensions": [
+      {
+        "dimension": "Domain Authority & Trust Signal",
+        "your_site": "Temporary .vercel.app subdomain (0 indexed pages)",
+        "competitors": "Official *.bps.go.id / regional verified government portals",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Public Information Architecture",
+        "your_site": "Orphaned /landing.html hidden behind empty CSR / login shell",
+        "competitors": "Clear public portal routes + separate SSO/login entry",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Technical Crawl Hygiene (robots.txt / sitemap.xml)",
+        "your_site": "Both return 200 HTML soft-404s due to SPA rewrite",
+        "competitors": "Standard server/portal routing without SPA catch-all collisions",
+        "winner": "Competitors"
+      },
+      {
+        "dimension": "Mobile Offline Field Focus Transparency",
+        "your_site": "Strong technical clarity on /landing.html (SHA-256, 30 m GPS, 15 m Signed URL)",
+        "competitors": "Broad survey/CAPI docs (FASIH) or restricted internal PDFs",
+        "winner": "lapro-iota.vercel.app (once indexed)"
+      }
+    ]
+  },
+  "content_gaps": [
+    {
+      "topic": "Official institutional link & acronym disambiguation (Sistem Laporan Kegiatan Produksi)",
+      "gap_type": "Missing proof",
+      "funnel_stage": "TOFU",
+      "why_it_matters": "WebSearch currently confuses 'LAPRO' + 'BPS Parigi Moutong' with SP4N-LAPOR! due to zero indexing and missing full acronym on /landing.html.",
+      "recommended_format": "Hero answer block + GovernmentOrganization schema + off-site link from parigimoutongkab.bps.go.id",
+      "priority": "High",
+      "effort": "Low"
+    },
+    {
+      "topic": "Panduan Petugas Lapangan (PCL/PML) & Mitra Statistik Satker 7208",
+      "gap_type": "Missing page",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Enumerators searching how to register Google account, capture Ubinan/KSA photos, or troubleshoot GPS 30 m warning have no public guide.",
+      "recommended_format": "Guide",
+      "priority": "Medium",
+      "effort": "Medium"
+    },
+    {
+      "topic": "Perbedaan LAPRO vs FASIH dalam ekosistem pendataan BPS",
+      "gap_type": "Missing comparison",
+      "funnel_stage": "MOFU",
+      "why_it_matters": "Users searching BPS field survey monitoring find FASIH first; clarifying LAPRO's complementary photo/documentation role prevents confusion.",
+      "recommended_format": "Comparison table",
+      "priority": "Medium",
+      "effort": "Low"
+    }
+  ],
+  "ai_readiness": {
+    "summary": "Edge/WAF allows all 9 tested AI user agents (HTTP 200), but root / fails P0 server-rendered content (8 words without JS) and /llms.txt + /.well-known/ai-catalog.json return HTML soft-404s.",
+    "score": 25,
+    "citability_score": 20,
+    "agentic_fraction": "3/18 non-NA checks passed on root (plus 5 info, 7 warn, 3 fail)",
+    "llms_txt": "Missing (returns 729-byte HTML soft-404)",
+    "crawlers": {
+      "GPTBot": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "OAI-SearchBot": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "ChatGPT-User": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "ClaudeBot": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "Claude-SearchBot": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "Claude-User": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "PerplexityBot": "HTTP 200 (no robots.txt rules; hits CSR shell on /)",
+      "Perplexity-User": "HTTP 200 (no robots.txt rules; hits CSR shell on /)"
+    }
+  },
+  "assistant_visibility": {
+    "tested_date": "2026-12-12",
+    "recheck_date": "2027-01-11",
+    "method": "Search & Entity Grounding Check (WebSearch Proxy)",
+    "disclaimer": "Point-in-time directional WebSearch proxy snapshot (paid live LLM assistant scrapers such as DataForSEO/SE Ranking/Profound unavailable); LLM responses vary by model, session, and location.",
+    "queries": [
+      {
+        "query": "site:lapro-iota.vercel.app",
+        "query_type": "Brand",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "vercel.app (unrelated templates)"
+        ],
+        "factual_errors": "Domain has 0 indexed pages in WebSearch."
+      },
+      {
+        "query": "\"LAPRO\" \"BPS Kabupaten Parigi Moutong\"",
+        "query_type": "Brand",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "parigimoutongkab.go.id",
+          "bpk.go.id",
+          "parigimoutongkab.bps.go.id"
+        ],
+        "factual_errors": "Search grounding misidentified 'LAPRO' as SP4N-LAPOR! (complaint portal) instead of Sistem Laporan Kegiatan Produksi."
+      },
+      {
+        "query": "\"parigimoutongkab.bps.go.id\" LAPRO",
+        "query_type": "Brand",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "parigimoutongkab.bps.go.id",
+          "bpk.go.id"
+        ],
+        "factual_errors": "Misidentified 'LAPRO' as a typo for SP4N-LAPOR!."
+      },
+      {
+        "query": "\"BPS Kabupaten Parigi Moutong\" \"Satker 7208\"",
+        "query_type": "Entity",
+        "appeared": true,
+        "domain_cited": false,
+        "sources_cited": [
+          "parigimoutongkab.bps.go.id"
+        ],
+        "factual_errors": "None for BPS Satker 7208 entity (address, email bps7208@bps.go.id, phone verified), but LAPRO is absent."
+      },
+      {
+        "query": "dashboard dokumentasi kegiatan statistik lapangan BPS",
+        "query_type": "Category",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "bpskalbar.id",
+          "scribd.com"
+        ],
+        "factual_errors": "None"
+      },
+      {
+        "query": "aplikasi monitoring survei lapangan BPS",
+        "query_type": "Use-Case",
+        "appeared": false,
+        "domain_cited": false,
+        "sources_cited": [
+          "bps.go.id (FASIH)",
+          "play.google.com",
+          "terralogiq.com"
+        ],
+        "factual_errors": "None"
+      }
+    ]
+  },
+  "offsite_entity": {
+    "canonical_name": "LAPRO (Sistem Laporan Kegiatan Produksi) — BPS Kabupaten Parigi Moutong",
+    "alternate_names": [
+      "LAPRO — Dashboard Admin BPS Kabupaten Parigi Moutong",
+      "BPS Kabupaten Parigi Moutong Satker 7208"
+    ],
+    "profiles": [
+      {
+        "platform": "Official Agency Portal",
+        "url": "https://parigimoutongkab.bps.go.id/",
+        "links_to_site": false,
+        "name_match": "Split",
+        "facts_status": "Aligned",
+        "notes": "Official parent entity portal verified in WebSearch (Satker 7208, bps7208@bps.go.id), but does not link to lapro-iota.vercel.app."
+      },
+      {
+        "platform": "Web App Hosting (Vercel)",
+        "url": "https://lapro-iota.vercel.app/",
+        "links_to_site": true,
+        "name_match": "Split",
+        "facts_status": "Aligned",
+        "notes": "Root / calls it 'Dashboard Admin', /landing.html calls it 'aplikasi dokumentasi kegiatan lapangan BPS', /privacy.html names it 'Sistem Laporan Kegiatan Produksi (LAPRO)'."
+      }
+    ],
+    "fact_contradictions": [
+      "Naming split across surfaces: / uses 'LAPRO — Dashboard Admin BPS Kabupaten Parigi Moutong', /landing.html omits 'Sistem Laporan Kegiatan Produksi', and /privacy.html introduces the full name.",
+      "Search engines confuse 'LAPRO' with 'SP4N-LAPOR!' due to missing public entity link from parigimoutongkab.bps.go.id."
+    ]
+  },
+  "fix_kit": {
+    "fixes_dir": "fixes/",
+    "unconfirmed_facts": [
+      "TO CONFIRM: Public vs private indexing intent (Option 1: index /landing.html, /privacy.html, /terms.html while noindexing admin routes vs Option 2: strict internal Disallow: /).",
+      "TO CONFIRM: Custom official subdomain migration (e.g. lapro.parigimoutongkab.bps.go.id vs staying on lapro-iota.vercel.app).",
+      "TO CONFIRM: Android APK / Play Store distribution URL, softwareVersion, and datePublished for WebApplication schema.",
+      "TO CONFIRM: Official BPS Kabupaten Parigi Moutong social profile URLs for GovernmentOrganization sameAs.",
+      "TO CONFIRM: Whether bps7208@bps.go.id and data retention duration should be published directly in privacy.html and terms.html."
+    ],
+    "files": [
+      {
+        "filename": "01-organization-schema.jsonld",
+        "type": "jsonld",
+        "title": "GovernmentOrganization JSON-LD (BPS Kabupaten Parigi Moutong)",
+        "target": "<head> of frontend/public/landing.html",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "02-webapp-schema.jsonld",
+        "type": "jsonld",
+        "title": "WebApplication JSON-LD (LAPRO)",
+        "target": "<head> of frontend/public/landing.html",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "03-robots-and-llms.txt",
+        "type": "txt",
+        "title": "vercel.json rewrite fix + robots.txt + sitemap.xml + llms.txt",
+        "target": "frontend/vercel.json and frontend/public/",
+        "impact": "Critical",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "04-titles-and-descriptions.csv",
+        "type": "csv",
+        "title": "Title & meta description optimization matrix",
+        "target": "index.html, landing.html, privacy.html, terms.html",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": true
+      },
+      {
+        "filename": "05-copy-and-offsite.md",
+        "type": "md",
+        "title": "Canonical/OG fixes, img dimensions, hero answer block, and off-site entity updates",
+        "target": "landing.html, privacy.html, terms.html, parigimoutongkab.bps.go.id",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": false
+      },
+      {
+        "filename": "README.md",
+        "type": "md",
+        "title": "Fix Kit deployment checklist and TO CONFIRM gate",
+        "target": "Reference guide",
+        "impact": "High",
+        "effort": "Low",
+        "ready_to_paste": false
+      }
+    ]
+  },
+  "supplementary": {
+    "backlinks": {
+      "tier": "Tier 0 (Free — Common Crawl timed out >45s; Moz/Bing/Keywords Everywhere unconfigured)",
+      "status": "0 indexed pages observed via WebSearch; no backlinks observed from parigimoutongkab.bps.go.id."
+    },
+    "sxo": {
+      "dominant_serp_intent": "Government agency portal / operational system documentation (bps.go.id, parigimoutongkab.bps.go.id)",
+      "page_type_mismatch": "Root / drops all visitors—including prospective mitra statistik or auditors—into an unauthenticated CSR admin login gate instead of the informative /landing.html page.",
+      "persona_fit": "Strong domain-specific UX once a user reaches /landing.html (clear queue table preview, offline sync flow, 3 FAQ items), but unreachable from /."
+    },
+    "visual_mobile": {
+      "status": "Playwright Chromium screenshots unavailable due to sandbox proxy MITM CA restriction (ERR_CERT_AUTHORITY_INVALID).",
+      "static_checks": "Viewport meta tags are properly set on all 4 HTML files; 8 SVG images on /landing.html lack explicit width/height attributes."
+    }
+  },
+  "limitations": [
+    "Playwright headless Chromium rendering and desktop/mobile screenshots failed with net::ERR_CERT_AUTHORITY_INVALID because Chromium does not trust the sandbox proxy's intercepting CA certificate; all HTML/SEO checks ran on live HTTP responses and local workspace verification.",
+    "Google Search Console (GSC), GA4, CrUX, and PageSpeed Insights (PSI) credentials are not configured; real traffic, clicks, index coverage, and field Core Web Vitals (LCP, INP, CLS) are unavailable.",
+    "Paid keyword/SERP/backlink APIs (DataForSEO, Moz, Bing Webmaster, Ahrefs, SEMrush) are not configured; keyword metrics use null precision with WebSearch fallback, and Common Crawl Web Graph timed out after 45s."
+  ],
+  "recheck": {
+    "target_date": "2027-01-11",
+    "checks": [
+      "Re-run the 6 Search & Entity Grounding queries via WebSearch to check indexation of /landing.html and resolution of SP4N-LAPOR! conflation.",
+      "Verify curl -I on /robots.txt, /sitemap.xml, /llms.txt, and /nonexistent-seo-check-404 returns proper MIME types and 404/noindex.",
+      "Validate GovernmentOrganization and WebApplication JSON-LD in Google Rich Results Test / Schema.org Validator.",
+      "Re-run transport_check.py and page_checks.py across /, /landing.html, /privacy.html, and /terms.html."
+    ]
+  },
+  "action_plan": {
+    "phases": [
+      {
+        "name": "Phase 1: Critical Fixes",
+        "timeframe": "Week 1",
+        "items": [
+          "Confirm public-vs-private indexing intent for LAPRO (Option 1 public /landing.html vs Option 2 private Disallow: /).",
+          "Fix frontend/vercel.json SPA catch-all regex to exclude robots.txt, sitemap.xml, and llms.txt.",
+          "Publish robots.txt and sitemap.xml (or Disallow: / + X-Robots-Tag: noindex if private-only) and resolve / -> /landing.html orphan architecture.",
+          "Add noindex,nofollow to /mobile-google-auth.html and private admin routes."
+        ]
+      },
+      {
+        "name": "Phase 2: High-Impact Improvements",
+        "timeframe": "Weeks 2-3",
+        "items": [
+          "Add self-referencing <link rel='canonical'> to /landing.html, /privacy.html, /terms.html and change href='index.html' to href='/'.",
+          "Deploy GovernmentOrganization and WebApplication JSON-LD and fix absolute og:image URL on /landing.html.",
+          "Add explicit width/height to all 8 SVG <img> icons on /landing.html and consolidate www vs apex redirect."
+        ]
+      },
+      {
+        "name": "Phase 3: Content & Authority",
+        "timeframe": "Month 2",
+        "items": [
+          "Expand /landing.html above-the-fold copy with full name 'Sistem Laporan Kegiatan Produksi (LAPRO)' and enumerator FAQ/onboarding.",
+          "Add official reference link from parigimoutongkab.bps.go.id (or migrate to an official bps.go.id subdomain) to eliminate SP4N-LAPOR! confusion.",
+          "Bundle/reduce the 12 render-blocking stylesheets on /landing.html and code-split the 611 KB React admin bundle."
+        ]
+      },
+      {
+        "name": "Phase 4: Monitoring & Iteration",
+        "timeframe": "Ongoing",
+        "items": [
+          "Connect Google Search Console + PSI API key for field CWV (INP, LCP, CLS) and index coverage monitoring.",
+          "Execute 30-day recheck protocol on 2027-01-11."
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "findings_dir": "findings/",
+    "screenshots_dir": "screenshots/",
+    "fixes_dir": "fixes/"
+  }
+}

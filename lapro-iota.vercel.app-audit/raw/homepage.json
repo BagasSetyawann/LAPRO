@@ -1,0 +1,56 @@
+{
+  "url": "https://lapro-iota.vercel.app/",
+  "status_code": 200,
+  "content": "<!doctype html>\n<html lang=\"id\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>LAPRO \u2014 Dashboard Admin BPS Kabupaten Parigi Moutong</title>\n    <meta\n      name=\"description\"\n      content=\"Dashboard pengawasan dokumentasi kegiatan statistik lapangan BPS Kabupaten Parigi Moutong (Satker 7208).\"\n    />\n    <meta name=\"theme-color\" content=\"#0066a1\" />\n    <script src=\"https://accounts.google.com/gsi/client\" async defer></script>\n    <script type=\"module\" crossorigin src=\"/assets/index-CmLgUn4M.js\"></script>\n    <link rel=\"stylesheet\" crossorigin href=\"/assets/index-Dz71GGof.css\">\n  </head>\n  <body>\n    <div id=\"root\"></div>\n  </body>\n</html>\n",
+  "raw_content": null,
+  "is_spa": true,
+  "extracted_text": null,
+  "publication_date": null,
+  "accessibility_tree": null,
+  "accessibility_error": null,
+  "accessibility_partial": false,
+  "headers": {
+    "Content-Length": "731",
+    "Accept-Ranges": "bytes",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "92",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline",
+    "Content-Type": "text/html; charset=utf-8",
+    "Date": "Sat, 12 Dec 2026 09:11:09 GMT",
+    "Etag": "\"5f13df73125d047a028ce8a39c4a70ca\"",
+    "Last-Modified": "Sat, 12 Dec 2026 09:09:36 GMT",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    "X-Vercel-Cache": "HIT",
+    "X-Vercel-Id": "sin1::8dpq8-1797066669175-c3d05bb9fb28"
+  },
+  "redirect_chain": [],
+  "console_errors": [],
+  "render_diagnostics": [],
+  "render_engine": null,
+  "render_ms": null,
+  "mode_used": "raw",
+  "too_large": false,
+  "js_gap": null,
+  "sandbox": null,
+  "error": null,
+  "structured_data": {
+    "block_count": 0,
+    "processed_count": 0,
+    "total_bytes": 0,
+    "truncated": false,
+    "blocks": []
+  },
+  "truncation": {
+    "limit": null,
+    "fields": {
+      "content": {
+        "original_chars": 729,
+        "returned_chars": 729,
+        "truncated": false
+      }
+    }
+  },
+  "output_written": true
+}

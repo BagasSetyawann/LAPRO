@@ -1,0 +1,18 @@
+{
+  "/assets/index-CmLgUn4M.js": {
+    "status": 200,
+    "uncompressed_bytes": 611134,
+    "content_encoding": "br",
+    "content_length_header": null,
+    "cache_control": "public, max-age=0, must-revalidate",
+    "content_type": "application/javascript; charset=utf-8"
+  },
+  "/assets/index-Dz71GGof.css": {
+    "status": 200,
+    "uncompressed_bytes": 44184,
+    "content_encoding": "br",
+    "content_length_header": null,
+    "cache_control": "public, max-age=0, must-revalidate",
+    "content_type": "text/css; charset=utf-8"
+  }
+}

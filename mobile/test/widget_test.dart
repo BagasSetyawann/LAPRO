@@ -246,10 +246,83 @@ void main() {
     final res = await api.fetchMyHonorarium(month: 'APRIL 2026');
 
     expect(res.matched, isTrue);
+    expect(res.locked, isFalse);
     expect(res.nama, 'Sueb');
     expect(res.totalHonor, 832000);
     expect(res.status, 'AMAN');
     expect(res.availableMonths, contains('APRIL 2026'));
     expect(res.activities.first.name, 'KSA PADI');
+  });
+
+  test('WorkerHonorariumModel handles locked previous-month state and fetchWorkerCompliance', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'jwt-access-1',
+      'lapro_refresh_token': 'jwt-refresh-1',
+    });
+
+    final lockedModel = WorkerHonorariumModel.fromJson({
+      'month': 'DESEMBER 2026',
+      'year': 2026,
+      'monthlyLimit': 3108000,
+      'availableMonths': ['JANUARI 2026', 'DESEMBER 2026'],
+      'matched': false,
+      'locked': true,
+      'lockReason': 'Belum mengirim foto kegiatan bulan NOVEMBER 2026.',
+      'previousMonth': 'NOVEMBER 2026',
+      'missingPreviousActivities': [
+        {
+          'id': 'act-prev-1',
+          'activityCode': '7208-202611-KSA',
+          'name': 'KSA PADI (NOVEMBER 2026)',
+          'startDate': '2026-11-01',
+          'endDate': '2026-11-30',
+          'status': 'active',
+          'myPhotoCount': 0,
+        },
+      ],
+      'record': null,
+    });
+    expect(lockedModel.locked, isTrue);
+    expect(lockedModel.previousMonth, 'NOVEMBER 2026');
+    expect(lockedModel.missingPreviousActivities, hasLength(1));
+    expect(lockedModel.missingPreviousActivities.first.name, 'KSA PADI (NOVEMBER 2026)');
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/activities/compliance')) {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'currentMonth': 'DESEMBER 2026',
+              'previousMonth': 'NOVEMBER 2026',
+              'missingCurrentMonthCount': 1,
+              'missingCurrentActivities': [],
+              'missingPreviousCount': 1,
+              'missingPreviousActivities': [
+                {
+                  'id': 'act-prev-1',
+                  'activityCode': '7208-202611-KSA',
+                  'name': 'KSA PADI (NOVEMBER 2026)',
+                  'startDate': '2026-11-01',
+                  'endDate': '2026-11-30',
+                  'status': 'active',
+                  'myPhotoCount': 0,
+                },
+              ],
+              'honorariumLocked': true,
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final api = LaproApiClient(tokenStorage: TokenStorage(), httpClient: mockHttp);
+    final comp = await api.fetchWorkerCompliance();
+    expect(comp.honorariumLocked, isTrue);
+    expect(comp.missingCurrentMonthCount, 1);
+    expect(comp.missingPreviousCount, 1);
+    expect(comp.missingPreviousActivities.first.activityCode, '7208-202611-KSA');
   });
 }

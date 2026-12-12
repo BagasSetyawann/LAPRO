@@ -1,0 +1,58 @@
+{
+  "url": "https://lapro-iota.vercel.app/terms.html",
+  "status_code": 200,
+  "content": "<!doctype html>\n<html lang=\"id\" data-type=\"software\" data-radius=\"soft\" data-buttons=\"solid\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Ketentuan Penggunaan LAPRO \u2014 BPS Kabupaten Parigi Moutong</title>\n<meta name=\"description\" content=\"Ketentuan penggunaan aplikasi lapangan dan dashboard admin LAPRO Satker 7208.\">\n<link rel=\"icon\" href=\"favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"stylesheet\" href=\"fonts/fonts.css\">\n<link rel=\"stylesheet\" href=\"assets/system.css\">\n<style>\n:root {\n  --p-bg: #f6f7f5; --p-surface: #eceee9; --p-ink: #141a17; --p-muted: #3e4742;\n  --p-accent: #0066a1; --p-accent-ink: #f6f7f5; --p-action: #0066a1; --p-action-ink: #f6f7f5;\n  --font-display: \"Urbanist\", system-ui, sans-serif;\n  --font-text: \"Urbanist\", system-ui, sans-serif;\n}\n</style>\n</head>\n<body>\n<header class=\"nav nav--centre\">\n  <div class=\"wrap nav__bar\">\n    <a class=\"skip-link\" href=\"#top\">Lewati ke isi</a>\n    <a class=\"nav__logo\" href=\"landing.html\"><span class=\"mark\" data-mark=\"arc\" aria-hidden=\"true\"></span>LAPRO</a>\n    <div class=\"nav__actions\">\n      <a class=\"btn btn--primary\" href=\"index.html\">Buka dashboard</a>\n    </div>\n  </div>\n</header>\n<main id=\"top\">\n  <section class=\"section\">\n    <div class=\"wrap measure stack-4\">\n      <h1>Ketentuan Penggunaan LAPRO</h1>\n      <p>Akses dashboard admin dan aplikasi Android LAPRO hanya diberikan kepada akun Google yang telah didaftarkan oleh Admin Kabupaten BPS Parigi Moutong (Satker 7208).</p>\n      <h2>Kewajiban Dokumentasi Lapangan</h2>\n      <p>Petugas wajib mengambil foto melalui kamera internal aplikasi pada kegiatan yang ditugaskan. Foto dari galeri perangkat tidak diizinkan.</p>\n      <h2>Status Informasi Pendukung</h2>\n      <p>Timestamp perangkat, koordinat GPS, watermark, dan hash SHA-256 disajikan sebagai informasi pendukung pemeriksaan, bukan klaim autentisitas mutlak.</p>\n      <p><a class=\"link\" href=\"landing.html\">Kembali ke halaman utama</a></p>\n    </div>\n  </section>\n</main>\n</body>\n</html>\n",
+  "raw_content": null,
+  "is_spa": null,
+  "extracted_text": null,
+  "publication_date": null,
+  "accessibility_tree": null,
+  "accessibility_error": null,
+  "accessibility_partial": false,
+  "headers": {
+    "Transfer-Encoding": "chunked",
+    "Access-Control-Allow-Origin": "*",
+    "Age": "0",
+    "Cache-Control": "public, max-age=0, must-revalidate",
+    "Content-Disposition": "inline; filename=\"terms.html\"",
+    "Content-Encoding": "gzip",
+    "Content-Type": "text/html; charset=utf-8",
+    "Date": "Sat, 12 Dec 2026 09:11:16 GMT",
+    "Etag": "W/\"7a2293046154d0fcf09a6a8764d87828\"",
+    "Last-Modified": "Sat, 12 Dec 2026 09:11:16 GMT",
+    "Server": "Vercel",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+    "X-Vercel-Cache": "MISS",
+    "X-Vercel-Id": "sin1::495s7-1797066675379-61650c1623b0"
+  },
+  "redirect_chain": [],
+  "console_errors": [],
+  "render_diagnostics": [],
+  "render_engine": null,
+  "render_ms": null,
+  "mode_used": "raw",
+  "too_large": false,
+  "error": null,
+  "ttfb_ms": 741,
+  "response_time_ms": 741,
+  "fetch_duration_ms": 765,
+  "content_bytes": 2045,
+  "structured_data": {
+    "block_count": 0,
+    "processed_count": 0,
+    "total_bytes": 0,
+    "truncated": false,
+    "blocks": []
+  },
+  "truncation": {
+    "limit": null,
+    "fields": {
+      "content": {
+        "original_chars": 2043,
+        "returned_chars": 2043,
+        "truncated": false
+      }
+    }
+  },
+  "output_written": false
+}

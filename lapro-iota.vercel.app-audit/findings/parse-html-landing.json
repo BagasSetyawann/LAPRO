@@ -1,0 +1,305 @@
+{
+  "title": "LAPRO: aplikasi dokumentasi kegiatan lapangan BPS",
+  "meta_description": "Sistem dokumentasi lapangan offline-first dengan kamera internal, watermark otomatis, peta Leaflet, dan pemeriksaan terpusat untuk BPS Satker 7208.",
+  "meta_robots": null,
+  "canonical": null,
+  "h1": [
+    "Aplikasi dokumentasi lapangan mitra statistik BPS"
+  ],
+  "h2": [
+    "Alur dokumentasi lapangan aplikasi. Sinkronisasi dari kamera internal hingga arsip admin BPS.",
+    "Arsitektur aplikasi dan keamanan 7208. Dirancang khusus untuk wilayah minim sinyal.",
+    "Pertanyaan umum aplikasi (FAQ)",
+    "Kelola dokumentasi lapangan Satker 7208"
+  ],
+  "h3": [
+    "Rekam dokumentasi kamera internal",
+    "Sinkronkan antrean aplikasi idempotent",
+    "Mengapa akun Google baru belum bisa membuka aplikasi?",
+    "Apakah dokumentasi lapangan berjalan saat offline?",
+    "Apakah berkas asli dokumentasi berubah saat watermark?",
+    "Navigasi",
+    "Sistem",
+    "Legal",
+    "Satker"
+  ],
+  "heading_outline": [
+    {
+      "level": 1,
+      "text": "Aplikasi dokumentasi lapangan mitra statistik BPS"
+    },
+    {
+      "level": 2,
+      "text": "Alur dokumentasi lapangan aplikasi. Sinkronisasi dari kamera internal hingga arsip admin BPS."
+    },
+    {
+      "level": 3,
+      "text": "Rekam dokumentasi kamera internal"
+    },
+    {
+      "level": 3,
+      "text": "Sinkronkan antrean aplikasi idempotent"
+    },
+    {
+      "level": 2,
+      "text": "Arsitektur aplikasi dan keamanan 7208. Dirancang khusus untuk wilayah minim sinyal."
+    },
+    {
+      "level": 2,
+      "text": "Pertanyaan umum aplikasi (FAQ)"
+    },
+    {
+      "level": 3,
+      "text": "Mengapa akun Google baru belum bisa membuka aplikasi?"
+    },
+    {
+      "level": 3,
+      "text": "Apakah dokumentasi lapangan berjalan saat offline?"
+    },
+    {
+      "level": 3,
+      "text": "Apakah berkas asli dokumentasi berubah saat watermark?"
+    },
+    {
+      "level": 2,
+      "text": "Kelola dokumentasi lapangan Satker 7208"
+    },
+    {
+      "level": 3,
+      "text": "Navigasi"
+    },
+    {
+      "level": 3,
+      "text": "Sistem"
+    },
+    {
+      "level": 3,
+      "text": "Legal"
+    },
+    {
+      "level": 3,
+      "text": "Satker"
+    }
+  ],
+  "images": [
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/android.svg",
+      "alt": "Android",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 1110,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/android.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/postgresql.svg",
+      "alt": "PostgreSQL",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 5207,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/postgresql.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/leaflet.svg",
+      "alt": "Leaflet",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 413,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/leaflet.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/google.svg",
+      "alt": "Google",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 463,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/google.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/android.svg",
+      "alt": "Android",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 1110,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/android.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/typescript.svg",
+      "alt": "TypeScript",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 1296,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/typescript.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/postgresql.svg",
+      "alt": "PostgreSQL",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 5207,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/postgresql.svg"
+    },
+    {
+      "src": "https://lapro-iota.vercel.app/assets/icons/leaflet.svg",
+      "alt": "Leaflet",
+      "width": null,
+      "height": null,
+      "loading": null,
+      "lazy_method": "none",
+      "resolved_src": null,
+      "srcset_candidates": [],
+      "decorative": false,
+      "served_format": "svg",
+      "served_bytes": 413,
+      "negotiated": false,
+      "probe_error": null,
+      "probed_src": "https://lapro-iota.vercel.app/assets/icons/leaflet.svg"
+    }
+  ],
+  "links": {
+    "internal": [
+      {
+        "href": "https://lapro-iota.vercel.app/index.html",
+        "text": "Start app dashboard",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/index.html",
+        "text": "Start app dashboard",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/index.html",
+        "text": "Start app dashboard",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/index.html",
+        "text": "Login Admin",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/privacy.html",
+        "text": "Privasi",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/terms.html",
+        "text": "Ketentuan",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/index.html",
+        "text": "Dashboard",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/privacy.html",
+        "text": "Privasi",
+        "rel": []
+      },
+      {
+        "href": "https://lapro-iota.vercel.app/terms.html",
+        "text": "Ketentuan",
+        "rel": []
+      }
+    ],
+    "external": []
+  },
+  "schema": [],
+  "schema_invalid": {
+    "count": 0,
+    "samples": []
+  },
+  "open_graph": {
+    "og:type": "website",
+    "og:title": "LAPRO: aplikasi dokumentasi kegiatan lapangan BPS",
+    "og:description": "Dokumentasi lapangan terstruktur dengan sinkronisasi offline-first untuk BPS Kabupaten Parigi Moutong.",
+    "og:image": "share.jpg"
+  },
+  "twitter_card": {
+    "twitter:card": "summary_large_image"
+  },
+  "word_count": 277,
+  "hreflang": [],
+  "hidden_text": {
+    "chars": 384,
+    "by_source": {
+      "comment": 173,
+      "template": 0,
+      "noscript": 0,
+      "hidden_attr": 0,
+      "aria_hidden": 211,
+      "inline_style": 0,
+      "sr_only_class": 0
+    },
+    "collapsed_chars": 0,
+    "samples": [
+      {
+        "source": "aria_hidden",
+        "chars": 211,
+        "text": "LAPRO 7208 / Foto Cari / Semua 24 Antrean 4 Diterima 19 Ditolak 1 Petugas Lokasi Status Akurasi AP Andi P. Ubinan \u00b7 Parigi Diterima 8 m SR Siti R. KSA \u00b7 Ampibabo Masuk 6 m AP Andi P. KSA \u00b7 Torue Perik"
+      },
+      {
+        "source": "comment",
+        "chars": 173,
+        "text": "type: software deal: hero centred, nav nav-centre, close close-type, footer footer-columns, rhythm surface-pairs, buttons solid, mark arc moments: liquid-type in #arsitektur"
+      }
+    ]
+  }
+}

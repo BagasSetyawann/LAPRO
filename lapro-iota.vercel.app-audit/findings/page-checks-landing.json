@@ -1,0 +1,107 @@
+{
+  "url": "https://lapro-iota.vercel.app/landing.html",
+  "source": "url",
+  "status_code": 200,
+  "headers_available": true,
+  "facts": {
+    "title": "LAPRO: aplikasi dokumentasi kegiatan lapangan BPS",
+    "title_length": 49,
+    "title_count": 1,
+    "meta_description": "Sistem dokumentasi lapangan offline-first dengan kamera internal, watermark otomatis, peta Leaflet, dan pemeriksaan terpusat untuk BPS Satker 7208.",
+    "meta_description_length": 147,
+    "h1": [
+      "Aplikasi dokumentasi lapangan mitra statistik BPS"
+    ],
+    "h1_count": 1,
+    "heading_level_skips": 0,
+    "template_heading_level_skips": 0,
+    "canonical": null,
+    "canonical_status": "missing",
+    "canonical_note": null,
+    "meta_robots": null,
+    "x_robots_tag": null,
+    "x_robots_other_agents": [],
+    "hreflang_count": 0,
+    "lang": "id",
+    "has_doctype": true,
+    "meta_charset": "utf-8",
+    "header_charset": "utf-8",
+    "has_viewport": true,
+    "images": {
+      "total": 8,
+      "missing_alt": 0,
+      "empty_alt": 0,
+      "missing_dimensions": 8,
+      "first_image_lazy": false
+    },
+    "links": {
+      "total": 9,
+      "without_text": 0,
+      "generic_anchor": 0,
+      "http_on_https": 0
+    },
+    "mixed_content": 0,
+    "url": {
+      "length": 42,
+      "query_params": []
+    },
+    "html_bytes": 19705,
+    "dom": {
+      "nodes": 314,
+      "max_depth": 16,
+      "max_children": 32,
+      "widest_element": "head"
+    },
+    "open_graph": {
+      "og:type": "website",
+      "og:title": "LAPRO: aplikasi dokumentasi kegiatan lapangan BPS",
+      "og:description": "Dokumentasi lapangan terstruktur dengan sinkronisasi offline-first untuk BPS Kabupaten Parigi Moutong.",
+      "og:image": "share.jpg"
+    },
+    "jsonld_blocks": 0,
+    "jsonld_invalid": 0,
+    "word_count": 275,
+    "words_measured": true,
+    "title_relevance": 0.83,
+    "description_relevance": 0.94
+  },
+  "findings": [
+    {
+      "id": "missing-canonical",
+      "severity": "Medium",
+      "message": "The page has no canonical link. Search engines then choose the preferred URL themselves.",
+      "evidence": "no <link rel=\"canonical\"> with an href"
+    },
+    {
+      "id": "images-missing-dimensions",
+      "severity": "Medium",
+      "message": "Some images have no width and height attributes, which lets the layout shift while they load.",
+      "evidence": "8 of 8 images: assets/icons/android.svg, assets/icons/postgresql.svg, assets/icons/leaflet.svg, assets/icons/google.svg, assets/icons/android.svg (+3 more)",
+      "count": 8
+    }
+  ],
+  "not_checked": [],
+  "thresholds": {
+    "title_min_chars": 30,
+    "title_max_chars": 60,
+    "meta_description_min_chars": 120,
+    "meta_description_max_chars": 160,
+    "url_max_chars": 100,
+    "html_max_bytes": 2000000,
+    "thin_content_min_words": 200,
+    "dom_max_depth": 32,
+    "dom_max_children": 60,
+    "title_relevance_min": 0.3,
+    "description_relevance_min": 0.2,
+    "relevance_min_words": 50,
+    "evidence_max_chars": 200
+  },
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 2,
+    "Low": 0,
+    "total": 2,
+    "checks_run": 47
+  }
+}

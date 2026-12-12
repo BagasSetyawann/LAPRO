@@ -14,6 +14,7 @@ import {
 export const workerActivityRoutes = Router();
 workerActivityRoutes.use(authenticate);
 workerActivityRoutes.get('/', activitiesController.listWorker);
+workerActivityRoutes.get('/compliance', activitiesController.workerCompliance);
 workerActivityRoutes.get('/:id', activitiesController.detailWorker);
 
 export const adminActivityRoutes = Router();

@@ -1,0 +1,130 @@
+{
+  "url": "https://lapro-iota.vercel.app",
+  "host": "lapro-iota.vercel.app",
+  "tls": {
+    "skipped": "proxy configured"
+  },
+  "headers": {
+    "url": "https://lapro-iota.vercel.app/",
+    "status": 200,
+    "https": true,
+    "hsts": {
+      "present": true,
+      "value": "max-age=63072000; includeSubDomains; preload",
+      "max_age": 63072000,
+      "include_subdomains": true,
+      "preload": true,
+      "meets_preload_requirements": true,
+      "preload_gaps": [],
+      "preload_scope_note": "Covers the header directives, the certificate and the same-host HTTP redirect when those sections ran. Not checked: that every subdomain serves HTTPS, and that this host is the registrable domain the preload list requires.",
+      "issues": []
+    },
+    "csp": {
+      "present": false,
+      "report_only": false,
+      "policies": 0,
+      "issues": [
+        "Content-Security-Policy was not sent."
+      ]
+    },
+    "x_content_type_options": {
+      "present": false,
+      "value": null,
+      "ok": false
+    },
+    "framing": {
+      "x_frame_options": null,
+      "frame_ancestors": false,
+      "ok": false
+    },
+    "referrer_policy": {
+      "present": false,
+      "value": null,
+      "ok": false
+    },
+    "permissions_policy": {
+      "present": false,
+      "feature_policy_present": false
+    },
+    "cookies": []
+  },
+  "redirects": {
+    "http_to_https": {
+      "checked_url": "http://lapro-iota.vercel.app/",
+      "redirects_to_https": true,
+      "one_hop": true,
+      "first_hop_status": 308,
+      "first_hop_target": "https://lapro-iota.vercel.app/",
+      "first_hop_same_host": true,
+      "permanent": true,
+      "hops": 1,
+      "final_url": "https://lapro-iota.vercel.app/",
+      "error": null
+    },
+    "www": {
+      "host": "lapro-iota.vercel.app",
+      "sibling_host": "www.lapro-iota.vercel.app",
+      "host_final_url": "https://lapro-iota.vercel.app/",
+      "sibling_final_url": "https://www.lapro-iota.vercel.app/",
+      "sibling_resolves": true,
+      "sibling_tls_error": false,
+      "same_final_url": false,
+      "error": null
+    }
+  },
+  "findings": [
+    {
+      "id": "www-not-consolidated",
+      "severity": "Medium",
+      "message": "The www and non-www hosts end on different URLs.",
+      "evidence": {
+        "host": "lapro-iota.vercel.app",
+        "sibling_host": "www.lapro-iota.vercel.app",
+        "host_final_url": "https://lapro-iota.vercel.app/",
+        "sibling_final_url": "https://www.lapro-iota.vercel.app/"
+      }
+    },
+    {
+      "id": "csp-missing",
+      "severity": "Low",
+      "message": "No Content-Security-Policy header is sent.",
+      "evidence": {}
+    },
+    {
+      "id": "nosniff-missing",
+      "severity": "Low",
+      "message": "X-Content-Type-Options is not set to nosniff.",
+      "evidence": {
+        "value": null
+      }
+    },
+    {
+      "id": "clickjacking-protection-missing",
+      "severity": "Low",
+      "message": "The effective response headers do not restrict framing to specific origins.",
+      "evidence": {
+        "x_frame_options": null
+      }
+    },
+    {
+      "id": "referrer-policy-missing",
+      "severity": "Info",
+      "message": "No Referrer-Policy header is sent, so the browser default applies.",
+      "evidence": {}
+    },
+    {
+      "id": "permissions-policy-missing",
+      "severity": "Info",
+      "message": "No Permissions-Policy header is sent.",
+      "evidence": {}
+    }
+  ],
+  "summary": {
+    "Critical": 0,
+    "High": 0,
+    "Medium": 1,
+    "Low": 3,
+    "Info": 2,
+    "total": 6
+  }
+}

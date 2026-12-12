@@ -3,14 +3,18 @@ import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { recordAuditLog } from '../../utils/audit';
 import { AppError } from '../../utils/response';
+import { activitiesRepository } from '../activities/activities.repository';
 import {
   buildSheetActivityCode,
   DEFAULT_ACTIVE_YEAR,
   DEFAULT_MONTH_GIDS,
   DEFAULT_MONTHLY_LIMIT,
   DEFAULT_PUBLISHED_SHEET_BASE,
+  formatMonthKey,
   getAllowedMonthsForWorker,
+  getCurrentWitaYearMonth,
   getMonthDateRange,
+  getPreviousYearMonth,
   getYearMonths,
   isFutureMonth,
   normalizePersonName,
@@ -455,10 +459,43 @@ export const honorariumService = {
         monthlyLimit: config.monthlyLimit,
         availableMonths,
         matched: false,
+        locked: false,
+        lockReason: null,
+        previousMonth: null,
+        missingPreviousActivities: [],
         sheetError: 'Belum ada bulan berjalan yang tersedia pada tahun aktif.',
         worker: user,
         record: null,
       };
+    }
+
+    const currentWita = getCurrentWitaYearMonth(now);
+    const currentMonthKey = formatMonthKey(currentWita.year, currentWita.month);
+    const prevYm = getPreviousYearMonth(currentWita.year, currentWita.month);
+    const previousMonthKey = formatMonthKey(prevYm.year, prevYm.month);
+
+    if (selectedMonth === currentMonthKey) {
+      const { missingActivities } = await this.getMissingPreviousMonthActivities(
+        userId,
+        satkerCode,
+        now,
+      );
+      if (missingActivities.length > 0) {
+        return {
+          month: selectedMonth,
+          year: config.activeYear,
+          monthlyLimit: config.monthlyLimit,
+          availableMonths,
+          matched: false,
+          locked: true,
+          lockReason: `Honorarium bulan ${selectedMonth} terkunci karena ${missingActivities.length} kegiatan bulan ${previousMonthKey} belum memiliki foto dokumentasi terunggah.`,
+          previousMonth: previousMonthKey,
+          missingPreviousActivities: missingActivities,
+          sheetError: null,
+          worker: user,
+          record: null,
+        };
+      }
     }
 
     let rows: ParsedHonorariumRow[] = [];
@@ -481,6 +518,10 @@ export const honorariumService = {
       monthlyLimit: config.monthlyLimit,
       availableMonths,
       matched: matchedRow !== null,
+      locked: false,
+      lockReason: null,
+      previousMonth: selectedMonth === currentMonthKey ? previousMonthKey : null,
+      missingPreviousActivities: [],
       sheetError,
       worker: user,
       record: matchedRow
@@ -802,10 +843,67 @@ export const honorariumService = {
     return createdUser;
   },
 
-  async ensureWorkerSheetAssignments(
+  async getMissingPreviousMonthActivities(
     userId: string,
     satkerCode: string,
     now = new Date(),
+  ) {
+    const currentWita = getCurrentWitaYearMonth(now);
+    const prev = getPreviousYearMonth(currentWita.year, currentWita.month);
+    const previousMonth = formatMonthKey(prev.year, prev.month);
+
+    try {
+      await this.ensureWorkerSheetAssignmentsForMonth(userId, satkerCode, previousMonth);
+    } catch {
+      // Non-fatal jika sheet bulan lalu belum tersedia
+    }
+
+    const { startDate: prevStart, endDate: prevEnd } = getMonthDateRange(
+      prev.year,
+      prev.month,
+    );
+    const { startDate: curStart } = getMonthDateRange(
+      currentWita.year,
+      currentWita.month,
+    );
+
+    const rows = await activitiesRepository.listWorkerActivitiesInRange(
+      userId,
+      satkerCode,
+      prevStart,
+      prevEnd,
+    );
+
+    const missingActivities = rows
+      .filter(
+        (a) =>
+          a.status !== 'cancelled' &&
+          a.startDate < curStart &&
+          a._count.photos === 0,
+      )
+      .map((a) => ({
+        id: a.id,
+        activityCode: a.activityCode,
+        name: a.name,
+        description: a.description,
+        startDate: a.startDate.toISOString().slice(0, 10),
+        endDate: a.endDate.toISOString().slice(0, 10),
+        satkerCode: a.satkerCode,
+        status: a.status,
+        assignedAt: a.assignments[0]?.assignedAt ?? null,
+        myPhotoCount: a._count.photos,
+      }));
+
+    return {
+      previousMonth,
+      missingActivities,
+    };
+  },
+
+  async ensureWorkerSheetAssignmentsForMonth(
+    userId: string,
+    satkerCode: string,
+    monthKey: string,
   ): Promise<void> {
     if (env.NODE_ENV === 'test' && !testFetcher) {
       return;
@@ -824,14 +922,12 @@ export const honorariumService = {
     if (!user) return;
 
     const config = await this.getConfig(satkerCode);
-    const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
-    const selectedMonth =
-      allowedMonths.length > 0 ? allowedMonths[allowedMonths.length - 1] : null;
-    if (!selectedMonth) return;
+    const parsedMonth = parseMonthKey(monthKey);
+    if (!parsedMonth) return;
 
     let rows: ParsedHonorariumRow[] = [];
     try {
-      rows = await fetchAndParseMonthRows(config, selectedMonth, false);
+      rows = await fetchAndParseMonthRows(config, parsedMonth.canonicalKey, false);
     } catch {
       return;
     }
@@ -839,15 +935,32 @@ export const honorariumService = {
     const matchedRow = rows.find((r) => findMatchedUser(r, [user]) !== null);
     if (!matchedRow || matchedRow.activities.length === 0) return;
 
-    const parsedMonth = parseMonthKey(selectedMonth)!;
     const actorAdminId = (await resolveActorAdminId(satkerCode)) ?? user.id;
     await ensureActivitiesAndAssignmentsForRows({
       satkerCode,
-      selectedMonth,
+      selectedMonth: parsedMonth.canonicalKey,
       year: parsedMonth.year,
       monthNumber: parsedMonth.monthNumber,
       rows: [{ row: matchedRow, userId: user.id }],
       actorAdminId,
     });
+  },
+
+  async ensureWorkerSheetAssignments(
+    userId: string,
+    satkerCode: string,
+    now = new Date(),
+  ): Promise<void> {
+    if (env.NODE_ENV === 'test' && !testFetcher) {
+      return;
+    }
+
+    const config = await this.getConfig(satkerCode);
+    const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
+    const selectedMonth =
+      allowedMonths.length > 0 ? allowedMonths[allowedMonths.length - 1] : null;
+    if (!selectedMonth) return;
+
+    await this.ensureWorkerSheetAssignmentsForMonth(userId, satkerCode, selectedMonth);
   },
 };

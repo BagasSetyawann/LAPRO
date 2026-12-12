@@ -281,6 +281,10 @@ class WorkerHonorariumModel {
     required this.monthlyLimit,
     required this.availableMonths,
     required this.matched,
+    this.locked = false,
+    this.lockReason,
+    this.previousMonth,
+    this.missingPreviousActivities = const [],
     this.sheetError,
     this.nama,
     required this.totalHonor,
@@ -296,6 +300,10 @@ class WorkerHonorariumModel {
   final int monthlyLimit;
   final List<String> availableMonths;
   final bool matched;
+  final bool locked;
+  final String? lockReason;
+  final String? previousMonth;
+  final List<ActivityModel> missingPreviousActivities;
   final String? sheetError;
   final String? nama;
   final double totalHonor;
@@ -314,6 +322,10 @@ class WorkerHonorariumModel {
         (record?['activities'] as List<dynamic>? ?? [])
             .map((e) => HonorariumActivityModel.fromJson(e as Map<String, dynamic>))
             .toList();
+    final rawMissingPrev =
+        (json['missingPreviousActivities'] as List<dynamic>? ?? [])
+            .map((e) => ActivityModel.fromJson(e as Map<String, dynamic>))
+            .toList();
 
     return WorkerHonorariumModel(
       month: json['month'] as String?,
@@ -321,6 +333,10 @@ class WorkerHonorariumModel {
       monthlyLimit: (json['monthlyLimit'] as num?)?.toInt() ?? 3108000,
       availableMonths: rawMonths,
       matched: (json['matched'] as bool?) ?? false,
+      locked: (json['locked'] as bool?) ?? false,
+      lockReason: json['lockReason'] as String?,
+      previousMonth: json['previousMonth'] as String?,
+      missingPreviousActivities: rawMissingPrev,
       sheetError: json['sheetError'] as String?,
       nama: record?['nama'] as String?,
       totalHonor: (record?['totalHonor'] as num?)?.toDouble() ?? 0,
@@ -329,6 +345,47 @@ class WorkerHonorariumModel {
       remainingQuota: (record?['remainingQuota'] as num?)?.toDouble() ?? 0,
       excessAmount: (record?['excessAmount'] as num?)?.toDouble() ?? 0,
       activities: rawActivities,
+    );
+  }
+}
+
+class WorkerComplianceModel {
+  const WorkerComplianceModel({
+    required this.currentMonth,
+    required this.previousMonth,
+    required this.missingCurrentMonthCount,
+    required this.missingCurrentActivities,
+    required this.missingPreviousCount,
+    required this.missingPreviousActivities,
+    required this.honorariumLocked,
+  });
+
+  final String currentMonth;
+  final String previousMonth;
+  final int missingCurrentMonthCount;
+  final List<ActivityModel> missingCurrentActivities;
+  final int missingPreviousCount;
+  final List<ActivityModel> missingPreviousActivities;
+  final bool honorariumLocked;
+
+  factory WorkerComplianceModel.fromJson(Map<String, dynamic> json) {
+    final curMissing = (json['missingCurrentActivities'] as List<dynamic>? ?? [])
+        .map((e) => ActivityModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+    final prevMissing = (json['missingPreviousActivities'] as List<dynamic>? ?? [])
+        .map((e) => ActivityModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+
+    return WorkerComplianceModel(
+      currentMonth: (json['currentMonth'] as String?) ?? '',
+      previousMonth: (json['previousMonth'] as String?) ?? '',
+      missingCurrentMonthCount:
+          (json['missingCurrentMonthCount'] as num?)?.toInt() ?? curMissing.length,
+      missingCurrentActivities: curMissing,
+      missingPreviousCount:
+          (json['missingPreviousCount'] as num?)?.toInt() ?? prevMissing.length,
+      missingPreviousActivities: prevMissing,
+      honorariumLocked: (json['honorariumLocked'] as bool?) ?? false,
     );
   }
 }

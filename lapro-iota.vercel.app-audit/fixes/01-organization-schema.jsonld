@@ -1,0 +1,21 @@
+{
+  "@context": "https://schema.org",
+  "@type": "GovernmentOrganization",
+  "@id": "https://parigimoutongkab.bps.go.id/#organization",
+  "name": "BPS Kabupaten Parigi Moutong",
+  "alternateName": [
+    "Badan Pusat Statistik Kabupaten Parigi Moutong",
+    "BPS Satker 7208"
+  ],
+  "url": "https://parigimoutongkab.bps.go.id/",
+  "email": "bps7208@bps.go.id",
+  "telephone": "+62-450-2190",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Kompleks Perkantoran Bambalemo, Jl. Sungai Pakabata No. 10, Desa Bambalemo, Kec. Parigi",
+    "addressLocality": "Kabupaten Parigi Moutong",
+    "addressRegion": "Sulawesi Tengah",
+    "postalCode": "94471",
+    "addressCountry": "ID"
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "start_url": "https://lapro-iota.vercel.app/",
+    "canonical_host": "lapro-iota.vercel.app",
+    "pages_crawled": 1,
+    "max_pages": 100,
+    "robots_skipped": 0,
+    "robots_status": "ok",
+    "robots_http_status": 200,
+    "robots_error": null,
+    "crawl_blocked_reason": null,
+    "errors_count": 0,
+    "sitemap_urls_count": 0,
+    "depth_limited": false,
+    "rate_limited": false,
+    "truncated": false,
+    "crawl_complete": true
+  },
+  "summary": {
+    "status_counts": {
+      "200": 1
+    },
+    "duplicate_titles": [],
+    "duplicate_descriptions": [],
+    "duplicate_h1s": [],
+    "missing_titles": [],
+    "missing_descriptions": [],
+    "thin_pages_under_300w": [
+      "https://lapro-iota.vercel.app/"
+    ],
+    "redirect_chains": [],
+    "broken_internal_links": [],
+    "orphan_urls": [],
+    "orphans_verified": true,
+    "unverified_orphan_candidates": [],
+    "uncrawled_sitemap_urls": [],
+    "ai_directive_pages": [],
+    "top_linked_pages": [
+      {
+        "url": "https://lapro-iota.vercel.app/",
+        "inlinks": 0
+      }
+    ],
+    "least_linked_pages": [
+      {
+        "url": "https://lapro-iota.vercel.app/",
+        "inlinks": 0
+      }
+    ]
+  },
+  "pages": [
+    {
+      "url": "https://lapro-iota.vercel.app/",
+      "final_url": "https://lapro-iota.vercel.app/",
+      "status": 200,
+      "depth": 0,
+      "redirect_hops": 0,
+      "title": "LAPRO \u2014 Dashboard Admin BPS Kabupaten Parigi Moutong",
+      "title_len": 52,
+      "meta_description": "Dashboard pengawasan dokumentasi kegiatan statistik lapangan BPS Kabupaten Parigi Moutong (Satker 7208).",
+      "desc_len": 104,
+      "h1": [],
+      "h1_count": 0,
+      "word_count": 7,
+      "canonical": null,
+      "inlinks": 0,
+      "outlinks": 0,
+      "images_total": 0,
+      "images_missing_alt": 0,
+      "schema_types": [],
+      "ai_directives_count": 0
+    }
+  ]
+}

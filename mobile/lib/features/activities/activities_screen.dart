@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
+import '../../core/notification_service.dart';
 import '../../data/local_database.dart';
 import '../../data/models.dart';
 import '../../workers/sync_worker.dart';
@@ -30,7 +31,9 @@ class ActivitiesScreen extends StatefulWidget {
 
 class _ActivitiesScreenState extends State<ActivitiesScreen> {
   int _currentTab = 0;
+  int _honorariumRefreshTick = 0;
   List<ActivityModel> _activities = [];
+  WorkerComplianceModel? _compliance;
   int _pendingCount = 0;
   bool _loading = true;
   bool _offlineNotice = false;
@@ -38,6 +41,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   @override
   void initState() {
     super.initState();
+    NotificationService.requestPermission();
     _loadData();
   }
 
@@ -53,11 +57,34 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     }
 
     try {
-      final remote = await widget.apiClient.fetchAssignedActivities();
+      final results = await Future.wait([
+        widget.apiClient.fetchAssignedActivities(),
+        widget.apiClient
+            .fetchWorkerCompliance()
+            .then<WorkerComplianceModel?>((v) => v)
+            .catchError((_) => null),
+      ]);
+      final remote = results[0] as List<ActivityModel>;
+      final compliance = results[1] as WorkerComplianceModel?;
       await widget.localDb.cacheActivities(remote);
+
+      final missingCurNames = remote
+          .where((a) => a.status == 'active' && a.myPhotoCount == 0)
+          .map((a) => a.name)
+          .toList();
+      final missingPrevNames =
+          compliance?.missingPreviousActivities.map((a) => a.name).toList() ??
+              const <String>[];
+      await NotificationService.syncPhotoReminders(
+        missingCurrentCount: missingCurNames.length,
+        missingPreviousCount: missingPrevNames.length,
+        missingNames: [...missingPrevNames, ...missingCurNames],
+      );
+
       if (mounted) {
         setState(() {
           _activities = remote;
+          if (compliance != null) _compliance = compliance;
           _offlineNotice = false;
         });
       }
@@ -81,6 +108,9 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         ),
       ),
     );
+    if (mounted) {
+      setState(() => _honorariumRefreshTick++);
+    }
     await _loadData();
   }
 
@@ -93,6 +123,9 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         ),
       ),
     );
+    if (mounted) {
+      setState(() => _honorariumRefreshTick++);
+    }
     await _loadData();
   }
 
@@ -129,6 +162,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           ),
           IconButton(
             onPressed: () async {
+              await NotificationService.cancelAll();
               await widget.apiClient.logout();
               widget.onLoggedOut();
             },
@@ -157,6 +191,89 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
                     child: const Text(
                       'Mode Offline Aktif: Menampilkan penugasan tersimpan lokal. Foto tetap bisa diambil dan masuk antrean.',
                       style: TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+                    ),
+                  ),
+                if ((_compliance?.missingPreviousActivities ?? const []).isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFEF4444)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.lock_outline, size: 18, color: Color(0xFFB91C1C)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Honorarium Bulan Ini Terkunci · Foto ${_compliance!.previousMonth} Belum Dikirim',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF7F1D1D),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Kirim minimal 1 foto susulan untuk kegiatan berikut agar honorarium bulan berjalan terbuka:',
+                          style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D)),
+                        ),
+                        const SizedBox(height: 8),
+                        ..._compliance!.missingPreviousActivities.map(
+                          (prevAct) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '• ${prevAct.name}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFF7F1D1D),
+                                    ),
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _openCapture(prevAct),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFB91C1C),
+                                    side: const BorderSide(color: Color(0xFFEF4444)),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  icon: const Icon(Icons.camera_alt_outlined, size: 14),
+                                  label: const Text(
+                                    'Kirim Foto Susulan',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_activities.any((a) => a.status == 'active' && a.myPhotoCount == 0))
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: Text(
+                      'Pengingat: ${_activities.where((a) => a.status == 'active' && a.myPhotoCount == 0).length} kegiatan bulan ini belum memiliki foto dokumentasi.',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
                     ),
                   ),
                 if (_loading && _activities.isEmpty)
@@ -246,21 +363,35 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
           HonorariumScreen(
             user: widget.user,
             apiClient: widget.apiClient,
+            onOpenCatchUpCapture: _openCapture,
+            refreshSignal: _honorariumRefreshTick,
           ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentTab,
         onDestinationSelected: (idx) => setState(() => _currentTab = idx),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment),
+            icon: Badge(
+              isLabelVisible:
+                  _activities.any((a) => a.status == 'active' && a.myPhotoCount == 0) ||
+                      (_compliance?.missingPreviousCount ?? 0) > 0,
+              label: Text(
+                '${_activities.where((a) => a.status == 'active' && a.myPhotoCount == 0).length + (_compliance?.missingPreviousCount ?? 0)}',
+              ),
+              child: const Icon(Icons.assignment_outlined),
+            ),
+            selectedIcon: const Icon(Icons.assignment),
             label: 'Penugasan',
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
+            icon: Icon(
+              (_compliance?.honorariumLocked ?? false)
+                  ? Icons.lock_outline
+                  : Icons.account_balance_wallet_outlined,
+            ),
+            selectedIcon: const Icon(Icons.account_balance_wallet),
             label: 'Honorarium',
           ),
         ],

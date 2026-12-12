@@ -6,12 +6,29 @@ import { Response } from 'express';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { getObjectBuffer, headObject } from '../../config/s3';
+import { parseMonthKey } from '../honorarium/honorarium.parser';
 import { ReportsQuery } from './reports.schema';
 
 async function fetchReportData(satkerCode: string, query: ReportsQuery) {
   const dateFilter: Prisma.DateTimeFilter = {};
-  if (query.dateFrom) dateFilter.gte = new Date(`${query.dateFrom}T00:00:00.000Z`);
-  if (query.dateTo) dateFilter.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+  if (query.dateFrom || query.dateTo) {
+    if (query.dateFrom) dateFilter.gte = new Date(`${query.dateFrom}T00:00:00.000Z`);
+    if (query.dateTo) dateFilter.lte = new Date(`${query.dateTo}T23:59:59.999Z`);
+  } else if (query.month) {
+    const parsedMonth = parseMonthKey(query.month);
+    if (parsedMonth) {
+      const startUtc = new Date(
+        Date.UTC(parsedMonth.year, parsedMonth.monthNumber - 1, 1) - 8 * 60 * 60 * 1000,
+      );
+      const endUtc = new Date(
+        Date.UTC(parsedMonth.year, parsedMonth.monthNumber, 1) - 8 * 60 * 60 * 1000 - 1,
+      );
+      dateFilter.gte = startUtc;
+      dateFilter.lte = endUtc;
+    }
+  }
+
+  const hasDateRange = Boolean(dateFilter.gte || dateFilter.lte);
 
   const photoWhere: Prisma.PhotoWhereInput = {
     uploadStatus: 'uploaded',
@@ -21,7 +38,7 @@ async function fetchReportData(satkerCode: string, query: ReportsQuery) {
     ...(query.verificationStatus
       ? { verificationStatus: query.verificationStatus as VerificationStatus }
       : {}),
-    ...(query.dateFrom || query.dateTo ? { capturedAt: dateFilter } : {}),
+    ...(hasDateRange ? { capturedAt: dateFilter } : {}),
   };
 
   const [photos, activities, workers] = await Promise.all([
@@ -277,7 +294,18 @@ export const reportsService = {
 
   async streamZip(res: Response, satkerCode: string, query: ReportsQuery): Promise<void> {
     const report = await fetchReportData(satkerCode, query);
-    const filename = `LAPRO_${satkerCode}_Arsip_Foto_${new Date().toISOString().slice(0, 10)}.zip`;
+    const parsedMonth = query.month ? parseMonthKey(query.month) : null;
+    const monthSlug = parsedMonth
+      ? parsedMonth.canonicalKey.replace(/\s+/g, '_')
+      : new Date().toISOString().slice(0, 10);
+
+    let filename = `LAPRO_${satkerCode}_Arsip_Foto_${monthSlug}.zip`;
+    if (query.activityId && report.byActivity[0]) {
+      const safeCode = report.byActivity[0].activityCode.replace(/[^A-Za-z0-9_-]+/g, '_');
+      filename = `LAPRO_${satkerCode}_${safeCode}_${monthSlug}.zip`;
+    } else if (parsedMonth) {
+      filename = `LAPRO_${satkerCode}_Foto_${monthSlug}.zip`;
+    }
 
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
@@ -295,7 +323,9 @@ export const reportsService = {
     archive.append(csvLines.join('\n'), { name: 'manifest.csv' });
 
     for (const p of report.photos) {
-      const safeName = `${p.activity.activityCode}/${p.id}`;
+      const safeWorker = p.user.name.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 32) || 'petugas';
+      const capturedDate = p.capturedAt.toISOString().slice(0, 10);
+      const safeName = `${p.activity.activityCode}/${safeWorker}_${capturedDate}_${p.id.slice(0, 8)}`;
       if (query.photoType === 'watermarked' || query.photoType === 'both') {
         const exists = await headObject(p.watermarkedKey);
         if (exists.exists) {

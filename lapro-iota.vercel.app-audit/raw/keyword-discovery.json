@@ -1,0 +1,543 @@
+{
+  "data_source": "unmeasured_discovery",
+  "note": "Free discovery (on-site n-grams + optional autocomplete). Search volume and difficulty are unmeasured; connect GSC, DataForSEO, or Ahrefs for measured metrics.",
+  "autocomplete_status": "disabled",
+  "keywords": [
+    {
+      "keyword": "bps kabupaten parigi",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 6.47,
+      "cluster": "parigi",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "kabupaten parigi moutong",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 6.47,
+      "cluster": "parigi",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "bps kabupaten",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 5.62,
+      "cluster": "kabupaten",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "kabupaten parigi",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 5.62,
+      "cluster": "parigi",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "parigi moutong",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 2,
+      "doc_frequency": 1,
+      "relevance_score": 5.62,
+      "cluster": "parigi",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "admin bps kabupaten",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "kabupaten",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dashboard admin bps",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "dashboard",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "lapro dashboard admin",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 4.31,
+      "cluster": "lapro",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "admin bps",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "bps",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dashboard admin",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "dashboard",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "lapro dashboard",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 3.75,
+      "cluster": "lapro",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dashboard pengawasan dokumentasi",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "pengawasan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dokumentasi kegiatan statistik",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "statistik",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "kegiatan statistik lapangan",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "statistik",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "lapangan bps kabupaten",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "lapangan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "moutong satker 7208",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "satker",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "parigi moutong satker",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "satker",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "pengawasan dokumentasi kegiatan",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "pengawasan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "statistik lapangan bps",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 2.16,
+      "cluster": "statistik",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dashboard pengawasan",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "pengawasan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "dokumentasi kegiatan",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "kegiatan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "kegiatan statistik",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "statistik",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "lapangan bps",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "lapangan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "moutong satker",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "satker",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "pengawasan dokumentasi",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "pengawasan",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "satker 7208",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "satker",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "keyword": "statistik lapangan",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 1,
+      "doc_frequency": 1,
+      "relevance_score": 1.88,
+      "cluster": "statistik",
+      "urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "How does admin bps kabupaten work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does bps kabupaten parigi work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does bps kabupaten work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does dashboard admin bps work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does kabupaten parigi moutong work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does kabupaten parigi work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does lapro dashboard admin work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "How does parigi moutong work?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is admin bps kabupaten?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is bps kabupaten parigi?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is bps kabupaten?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is dashboard admin bps?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is kabupaten parigi moutong?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is kabupaten parigi?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is lapro dashboard admin?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    },
+    {
+      "question": "What is parigi moutong?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://lapro-iota.vercel.app/"
+      ]
+    }
+  ],
+  "cannibalization_candidates": []
+}
