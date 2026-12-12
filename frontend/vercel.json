@@ -29,7 +29,7 @@
       "destination": "/llms.txt"
     },
     {
-      "source": "/((?!assets/|fonts/|favicon\\.svg|share\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
+      "source": "/((?!assets/|fonts/|favicon\\.svg|favicon\\.png|apple-touch-icon\\.png|lapro-logo\\.png|share\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt).*)",
       "destination": "/index.html"
     }
   ]

@@ -132,21 +132,50 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F5),
+      backgroundColor: const Color(0xFFF4F8FB),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF141A17),
+        foregroundColor: const Color(0xFF0F2435),
         elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _currentTab == 0 ? 'Penugasan Lapangan' : 'Honorarium Bulanan',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(3),
+          child: Container(
+            height: 3,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFF2E8B47),
+                  Color(0xFF0B5E8E),
+                  Color(0xFFE8871E),
+                ],
+              ),
             ),
-            Text(
-              '${widget.user.name} · Satker ${widget.user.satkerCode}',
-              style: const TextStyle(fontSize: 11, color: Color(0xFF424A45)),
+          ),
+        ),
+        title: Row(
+          children: [
+            Image.asset(
+              'assets/lapro_logo.png',
+              width: 32,
+              height: 32,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _currentTab == 0 ? 'Penugasan Lapangan' : 'Honorarium Bulanan',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    '${widget.user.name} · Satker ${widget.user.satkerCode}',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF4A6274)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

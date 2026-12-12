@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
     final waitingGoogle = _pendingAttemptId != null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7F5),
+      backgroundColor: const Color(0xFFF4F8FB),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -239,58 +239,65 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
             children: [
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(20),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFD4DAD6)),
+                  border: Border.all(color: const Color(0xFFD6E2EC)),
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0066A1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Text(
-                            'L',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
-                          ),
+                    Container(
+                      height: 5,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xFF2E8B47),
+                            Color(0xFF0B5E8E),
+                            Color(0xFFE8871E),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Text(
-                                'LAPRO Mobile Petugas',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 17,
-                                ),
+                              Image.asset(
+                                'assets/lapro_logo.png',
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.contain,
                               ),
-                              Text(
-                                'BPS Kabupaten Parigi Moutong (Satker 7208)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF424A45),
+                              const SizedBox(width: 12),
+                              const Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'LAPRO Mobile Petugas',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 17,
+                                        color: Color(0xFF0F2435),
+                                      ),
+                                    ),
+                                    Text(
+                                      'BPS Kabupaten Parigi Moutong (Satker 7208)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF4A6274),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
                     const SizedBox(height: 20),
                     const Text(
                       'Username / ID Mitra / Email',
@@ -341,7 +348,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                     ElevatedButton.icon(
                       onPressed: _loading ? null : _submitPasswordLogin,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0066A1),
+                        backgroundColor: const Color(0xFF0B5E8E),
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(46),
                         shape: RoundedRectangleBorder(
@@ -382,7 +389,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                       icon: const Icon(
                         Icons.g_mobiledata,
                         size: 26,
-                        color: Color(0xFF0066A1),
+                        color: Color(0xFF0B5E8E),
                       ),
                       label: Text(
                         waitingGoogle
@@ -446,6 +453,9 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                         ),
                       ),
                     ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -466,7 +476,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: Color(0xFF0066A1),
+                          color: Color(0xFF0B5E8E),
                         ),
                       ),
                       const SizedBox(height: 8),

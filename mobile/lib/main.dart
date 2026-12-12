@@ -75,7 +75,8 @@ class _LaproAppState extends State<LaproApp> with WidgetsBindingObserver {
       title: LaproConstants.appTitle,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0066A1)),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B5E8E)),
+        scaffoldBackgroundColor: const Color(0xFFF4F8FB),
         useMaterial3: true,
       ),
       home: !_initialized

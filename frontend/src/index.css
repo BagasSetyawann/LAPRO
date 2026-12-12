@@ -2,14 +2,20 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-  --bg: #f6f7f5;
-  --surface: #eceee9;
+  --bg: #f4f8fb;
+  --surface: #e8f1f8;
   --card: #ffffff;
-  --ink: #141a17;
-  --ink-muted: #424a45;
-  --line: #d4dad6;
-  --accent: #0066a1;
-  --accent-hover: #005282;
+  --ink: #0f2435;
+  --ink-muted: #4a6274;
+  --line: #d6e2ec;
+  --accent: #0b5e8e;
+  --accent-hover: #084368;
+  --accent-green: #2e8b47;
+  --accent-amber: #e8871e;
+}
+
+.lapro-tri-bar {
+  background: linear-gradient(90deg, #2e8b47 0%, #0b5e8e 55%, #e8871e 100%);
 }
 
 * {
