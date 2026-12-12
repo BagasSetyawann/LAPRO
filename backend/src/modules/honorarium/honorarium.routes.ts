@@ -40,3 +40,8 @@ adminHonorariumRoutes.post(
   validateBody(syncHonorariumUsersSchema),
   honorariumController.syncUsers,
 );
+adminHonorariumRoutes.post(
+  '/sync',
+  validateBody(syncHonorariumUsersSchema),
+  honorariumController.syncUsers,
+);

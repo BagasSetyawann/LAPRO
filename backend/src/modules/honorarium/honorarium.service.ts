@@ -1,13 +1,16 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, User } from '@prisma/client';
+import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { recordAuditLog } from '../../utils/audit';
 import { AppError } from '../../utils/response';
 import {
+  buildSheetActivityCode,
   DEFAULT_ACTIVE_YEAR,
   DEFAULT_MONTH_GIDS,
   DEFAULT_MONTHLY_LIMIT,
   DEFAULT_PUBLISHED_SHEET_BASE,
   getAllowedMonthsForWorker,
+  getMonthDateRange,
   getYearMonths,
   isFutureMonth,
   normalizePersonName,
@@ -44,8 +47,164 @@ export function setHonorariumFetcherForTest(fetcher: HonorariumTestFetcher | nul
   sheetCache.clear();
 }
 
+export function isHonorariumTestFetcherActive(): boolean {
+  return testFetcher !== null;
+}
+
 export function clearHonorariumCache(): void {
   sheetCache.clear();
+}
+
+async function resolveActorAdminId(
+  satkerCode: string,
+  preferredAdminId?: string,
+): Promise<string | null> {
+  if (preferredAdminId) return preferredAdminId;
+  const admin = await prisma.user.findFirst({
+    where: { satkerCode, role: 'admin_kabupaten', deletedAt: null, isActive: true },
+    select: { id: true },
+  });
+  if (admin) return admin.id;
+  const fallback = await prisma.user.findFirst({
+    where: { satkerCode, deletedAt: null },
+    select: { id: true },
+  });
+  return fallback?.id ?? null;
+}
+
+async function ensureActivitiesAndAssignmentsForRows(params: {
+  satkerCode: string;
+  selectedMonth: string;
+  year: number;
+  monthNumber: number;
+  rows: Array<{ row: ParsedHonorariumRow; userId: string }>;
+  actorAdminId: string;
+}): Promise<{
+  activitiesCreated: number;
+  activitiesExisting: number;
+  assignmentsCreated: number;
+  assignmentsExisting: number;
+}> {
+  const distinctNames = new Map<string, string>();
+  for (const item of params.rows) {
+    for (const act of item.row.activities) {
+      const key = act.name.trim().toUpperCase();
+      if (key && !distinctNames.has(key)) {
+        distinctNames.set(key, act.name.trim());
+      }
+    }
+  }
+
+  if (distinctNames.size === 0) {
+    return {
+      activitiesCreated: 0,
+      activitiesExisting: 0,
+      assignmentsCreated: 0,
+      assignmentsExisting: 0,
+    };
+  }
+
+  const codeByUpperName = new Map<string, string>();
+  const codes: string[] = [];
+  for (const [upper, rawName] of distinctNames.entries()) {
+    const code = buildSheetActivityCode(
+      params.satkerCode,
+      params.year,
+      params.monthNumber,
+      rawName,
+    );
+    codeByUpperName.set(upper, code);
+    codes.push(code);
+  }
+
+  const existingActivities = await prisma.activity.findMany({
+    where: { activityCode: { in: codes } },
+    select: { id: true, activityCode: true },
+  });
+  const activityIdByCode = new Map<string, string>();
+  for (const act of existingActivities) {
+    activityIdByCode.set(act.activityCode, act.id);
+  }
+
+  const { startDate, endDate } = getMonthDateRange(params.year, params.monthNumber);
+  let activitiesCreated = 0;
+  let activitiesExisting = 0;
+
+  for (const [upper, rawName] of distinctNames.entries()) {
+    const code = codeByUpperName.get(upper)!;
+    if (activityIdByCode.has(code)) {
+      activitiesExisting++;
+      continue;
+    }
+
+    const created = await prisma.activity.create({
+      data: {
+        activityCode: code,
+        name: `${rawName} (${params.selectedMonth})`,
+        description: `Sinkronisasi otomatis dari Google Spreadsheet (${params.selectedMonth})`,
+        startDate,
+        endDate,
+        satkerCode: params.satkerCode,
+        status: 'active',
+        createdBy: params.actorAdminId,
+      },
+      select: { id: true, activityCode: true },
+    });
+    activityIdByCode.set(created.activityCode, created.id);
+    activitiesCreated++;
+  }
+
+  const allActivityIds = Array.from(activityIdByCode.values());
+  const allUserIds = Array.from(new Set(params.rows.map((r) => r.userId)));
+
+  const existingAssignments = await prisma.activityAssignment.findMany({
+    where: {
+      activityId: { in: allActivityIds },
+      userId: { in: allUserIds },
+      revokedAt: null,
+    },
+    select: { activityId: true, userId: true },
+  });
+  const existingPairSet = new Set(
+    existingAssignments.map((a) => `${a.activityId}:${a.userId}`),
+  );
+
+  const toCreate: Array<{ activityId: string; userId: string; assignedBy: string }> = [];
+  const seenNewPairs = new Set<string>();
+  let assignmentsExisting = 0;
+
+  for (const item of params.rows) {
+    for (const act of item.row.activities) {
+      const code = codeByUpperName.get(act.name.trim().toUpperCase());
+      const activityId = code ? activityIdByCode.get(code) : undefined;
+      if (!activityId) continue;
+
+      const pairKey = `${activityId}:${item.userId}`;
+      if (existingPairSet.has(pairKey)) {
+        assignmentsExisting++;
+        continue;
+      }
+      if (!seenNewPairs.has(pairKey)) {
+        seenNewPairs.add(pairKey);
+        toCreate.push({
+          activityId,
+          userId: item.userId,
+          assignedBy: params.actorAdminId,
+        });
+      }
+    }
+  }
+
+  if (toCreate.length > 0) {
+    await prisma.activityAssignment.createMany({ data: toCreate });
+  }
+
+  return {
+    activitiesCreated,
+    activitiesExisting,
+    assignmentsCreated: toCreate.length,
+    assignmentsExisting,
+  };
 }
 
 function toStringRecord(val: unknown): Record<string, string> {
@@ -440,6 +599,15 @@ export const honorariumService = {
     monthParam?: string,
     now = new Date(),
   ) {
+    return this.syncSheetToDatabase(satkerCode, adminId, monthParam, now);
+  },
+
+  async syncSheetToDatabase(
+    satkerCode: string,
+    adminId: string,
+    monthParam?: string,
+    now = new Date(),
+  ) {
     const config = await this.getConfig(satkerCode);
     const allYearMonths = getYearMonths(config.activeYear);
     const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
@@ -458,6 +626,7 @@ export const honorariumService = {
           : allYearMonths[0];
     }
 
+    const parsedMonth = parseMonthKey(selectedMonth)!;
     const rows = await fetchAndParseMonthRows(config, selectedMonth, true);
     const uniqueByEmail = new Map<string, ParsedHonorariumRow>();
     for (const row of rows) {
@@ -503,9 +672,38 @@ export const honorariumService = {
       }
     }
 
+    const satkerUsers = await prisma.user.findMany({
+      where: { satkerCode, deletedAt: null, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        googleEmail: true,
+        mitraId: true,
+        honorSheetName: true,
+      },
+    });
+
+    const matchedRows: Array<{ row: ParsedHonorariumRow; userId: string }> = [];
+    for (const row of rows) {
+      if (row.activities.length === 0) continue;
+      const matched = findMatchedUser(row, satkerUsers);
+      if (matched) {
+        matchedRows.push({ row, userId: matched.id });
+      }
+    }
+
+    const activityStats = await ensureActivitiesAndAssignmentsForRows({
+      satkerCode,
+      selectedMonth,
+      year: parsedMonth.year,
+      monthNumber: parsedMonth.monthNumber,
+      rows: matchedRows,
+      actorAdminId: adminId,
+    });
+
     await recordAuditLog({
       userId: adminId,
-      action: 'HONORARIUM_USERS_SYNCED',
+      action: 'HONORARIUM_SHEET_SYNCED',
       entityType: 'honorarium_sync',
       entityId: selectedMonth,
       metadata: {
@@ -516,6 +714,7 @@ export const honorariumService = {
         linkedCount,
         alreadySyncedCount,
         skippedCount,
+        ...activityStats,
       },
     });
 
@@ -526,6 +725,129 @@ export const honorariumService = {
       linkedCount,
       alreadySyncedCount,
       skippedCount,
+      ...activityStats,
     };
+  },
+
+  async provisionWorkerFromSheetByEmail(
+    email: string,
+    satkerCode: string,
+    now = new Date(),
+  ): Promise<User | null> {
+    if (env.NODE_ENV === 'test' && !testFetcher) {
+      return null;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const config = await this.getConfig(satkerCode);
+    const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
+    const selectedMonth =
+      allowedMonths.length > 0 ? allowedMonths[allowedMonths.length - 1] : null;
+    if (!selectedMonth) return null;
+
+    let rows: ParsedHonorariumRow[] = [];
+    try {
+      rows = await fetchAndParseMonthRows(config, selectedMonth, false);
+    } catch {
+      return null;
+    }
+
+    const matchedRow = rows.find((r) => r.email === normalizedEmail);
+    if (!matchedRow) return null;
+
+    const existing = await prisma.user.findUnique({
+      where: { googleEmail: normalizedEmail },
+    });
+    if (existing) {
+      return existing.deletedAt ? null : existing;
+    }
+
+    const createdUser = await prisma.user.create({
+      data: {
+        googleEmail: normalizedEmail,
+        name: matchedRow.nama,
+        honorSheetName: matchedRow.nama,
+        role: 'field_worker',
+        satkerCode,
+        isActive: true,
+      },
+    });
+
+    const parsedMonth = parseMonthKey(selectedMonth)!;
+    const actorAdminId = (await resolveActorAdminId(satkerCode)) ?? createdUser.id;
+    if (matchedRow.activities.length > 0) {
+      await ensureActivitiesAndAssignmentsForRows({
+        satkerCode,
+        selectedMonth,
+        year: parsedMonth.year,
+        monthNumber: parsedMonth.monthNumber,
+        rows: [{ row: matchedRow, userId: createdUser.id }],
+        actorAdminId,
+      });
+    }
+
+    await recordAuditLog({
+      userId: createdUser.id,
+      action: 'USER_AUTO_PROVISIONED_FROM_SHEET',
+      entityType: 'user',
+      entityId: createdUser.id,
+      metadata: {
+        googleEmail: normalizedEmail,
+        name: matchedRow.nama,
+        month: selectedMonth,
+        satkerCode,
+      },
+    });
+
+    return createdUser;
+  },
+
+  async ensureWorkerSheetAssignments(
+    userId: string,
+    satkerCode: string,
+    now = new Date(),
+  ): Promise<void> {
+    if (env.NODE_ENV === 'test' && !testFetcher) {
+      return;
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { id: userId, satkerCode, deletedAt: null, isActive: true },
+      select: {
+        id: true,
+        name: true,
+        googleEmail: true,
+        mitraId: true,
+        honorSheetName: true,
+      },
+    });
+    if (!user) return;
+
+    const config = await this.getConfig(satkerCode);
+    const allowedMonths = getAllowedMonthsForWorker(config.activeYear, now);
+    const selectedMonth =
+      allowedMonths.length > 0 ? allowedMonths[allowedMonths.length - 1] : null;
+    if (!selectedMonth) return;
+
+    let rows: ParsedHonorariumRow[] = [];
+    try {
+      rows = await fetchAndParseMonthRows(config, selectedMonth, false);
+    } catch {
+      return;
+    }
+
+    const matchedRow = rows.find((r) => findMatchedUser(r, [user]) !== null);
+    if (!matchedRow || matchedRow.activities.length === 0) return;
+
+    const parsedMonth = parseMonthKey(selectedMonth)!;
+    const actorAdminId = (await resolveActorAdminId(satkerCode)) ?? user.id;
+    await ensureActivitiesAndAssignmentsForRows({
+      satkerCode,
+      selectedMonth,
+      year: parsedMonth.year,
+      monthNumber: parsedMonth.monthNumber,
+      rows: [{ row: matchedRow, userId: user.id }],
+      actorAdminId,
+    });
   },
 };

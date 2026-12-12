@@ -139,7 +139,7 @@ export function HonorariumPage() {
       });
       setSyncNotice({
         type: 'ok',
-        text: `Sinkronisasi ${res.month}: ${res.createdCount} akun petugas baru dibuat, ${res.linkedCount} akun ditautkan, ${res.alreadySyncedCount} sudah sinkron.`,
+        text: `Sinkronisasi ${res.month}: ${res.createdCount} petugas baru, ${res.linkedCount} ditautkan, ${res.activitiesCreated} kegiatan baru, ${res.assignmentsCreated} penugasan baru.`,
       });
     } catch (err) {
       setSyncNotice({ type: 'err', text: extractErrorMessage(err) });
@@ -176,21 +176,19 @@ export function HonorariumPage() {
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             <span>{isFetching ? 'Memuat...' : 'Refresh Sheet'}</span>
           </button>
-          {(summary?.emailColumnCount ?? 0) > 0 && (
-            <button
-              type="button"
-              onClick={handleSyncAllEmails}
-              disabled={syncUsers.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0066a1] bg-white hover:bg-[#e8f3fa] text-[#0066a1] text-xs font-medium"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              <span>
-                {syncUsers.isPending
-                  ? 'Menyinkronkan...'
-                  : 'Sinkronkan Akun Email Sheet'}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleSyncAllEmails}
+            disabled={syncUsers.isPending}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0066a1] bg-white hover:bg-[#e8f3fa] text-[#0066a1] text-xs font-medium"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>
+              {syncUsers.isPending
+                ? 'Menyinkronkan...'
+                : 'Sinkronkan Petugas & Kegiatan'}
+            </span>
+          </button>
           <Link
             to="/settings"
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"

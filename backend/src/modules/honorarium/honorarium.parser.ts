@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 export const DEFAULT_PUBLISHED_SHEET_BASE =
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vT_IPhNskFG-j5LVvtgiwNsuAmSPZaO9T500rjqajkghYWCBgaI3raXPd0o122Jq1xn4iFm0CXOOY1O';
 
@@ -429,4 +431,41 @@ export function parseHonorariumSheet(
   }
 
   return parsedData;
+}
+
+export function buildSheetActivityCode(
+  satkerCode: string,
+  year: number,
+  monthNumber: number,
+  activityName: string,
+): string {
+  const ym = `${year}${String(monthNumber).padStart(2, '0')}`;
+  const slug =
+    activityName
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'KEGIATAN';
+  const prefix = `${satkerCode}-${ym}-`;
+  if (prefix.length + slug.length <= 64) {
+    return `${prefix}${slug}`;
+  }
+  const shortHash = crypto
+    .createHash('sha256')
+    .update(activityName.trim().toUpperCase())
+    .digest('hex')
+    .slice(0, 4)
+    .toUpperCase();
+  const maxSlugLen = Math.max(4, 64 - prefix.length - 5);
+  return `${prefix}${slug.slice(0, maxSlugLen).replace(/-+$/, '')}-${shortHash}`;
+}
+
+export function getMonthDateRange(
+  year: number,
+  monthNumber: number,
+): { startDate: Date; endDate: Date } {
+  return {
+    startDate: new Date(Date.UTC(year, monthNumber - 1, 1)),
+    endDate: new Date(Date.UTC(year, monthNumber, 0)),
+  };
 }

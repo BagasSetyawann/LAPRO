@@ -1,6 +1,7 @@
 import { ActivityStatus } from '@prisma/client';
 import { recordAuditLog } from '../../utils/audit';
 import { AppError } from '../../utils/response';
+import { honorariumService } from '../honorarium/honorarium.service';
 import { activitiesRepository } from './activities.repository';
 import {
   AssignWorkersInput,
@@ -10,6 +11,11 @@ import {
 
 export const activitiesService = {
   async listForWorker(userId: string, satkerCode: string) {
+    try {
+      await honorariumService.ensureWorkerSheetAssignments(userId, satkerCode);
+    } catch {
+      // Non-fatal: tetapkan daftar kegiatan lokal dari database jika sheet sementara tidak terjangkau
+    }
     const items = await activitiesRepository.listWorkerActivities(userId, satkerCode);
     return items.map((a) => ({
       id: a.id,

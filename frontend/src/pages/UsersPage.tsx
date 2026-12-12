@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { KeyRound, UserPlus, X } from 'lucide-react';
+import { KeyRound, RefreshCw, UserPlus, X } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
-import { useCreateUser, useUpdateUser, useUsers } from '../api/hooks';
+import {
+  useCreateUser,
+  useSyncHonorariumUsers,
+  useUpdateUser,
+  useUsers,
+} from '../api/hooks';
 import { AdminLayout } from '../components/AdminLayout';
 import { userCreateFormSchema, userCredentialFormSchema } from '../schemas/forms';
 import { ManagedUser, UserRole } from '../types/api';
@@ -16,6 +21,21 @@ export function UsersPage() {
 
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
+  const syncSheetMutation = useSyncHonorariumUsers();
+  const [syncNotice, setSyncNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleSyncFromSheet = async () => {
+    setSyncNotice(null);
+    try {
+      const res = await syncSheetMutation.mutateAsync({});
+      setSyncNotice({
+        type: 'ok',
+        text: `Sinkronisasi ${res.month}: ${res.createdCount} petugas baru, ${res.linkedCount} ditautkan, ${res.activitiesCreated} kegiatan baru, ${res.assignmentsCreated} penugasan baru.`,
+      });
+    } catch (err) {
+      setSyncNotice({ type: 'err', text: extractErrorMessage(err) });
+    }
+  };
 
   const [showAdd, setShowAdd] = useState(false);
   const [formState, setFormState] = useState({
@@ -122,18 +142,44 @@ export function UsersPage() {
   return (
     <AdminLayout
       title="Manajemen Petugas & Akun"
-      subtitle="Daftarkan akun Google serta atur Username & Password login aplikasi Mobile petugas."
+      subtitle="Sumber utama petugas (Nama & Email) berasal dari Google Spreadsheet; daftar manual bersifat opsional."
       actions={
-        <button
-          type="button"
-          onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"
-        >
-          <UserPlus className="w-4 h-4" /> Daftarkan Pengguna
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSyncFromSheet}
+            disabled={syncSheetMutation.isPending}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"
+          >
+            <RefreshCw className={`w-4 h-4 ${syncSheetMutation.isPending ? 'animate-spin' : ''}`} />
+            <span>
+              {syncSheetMutation.isPending
+                ? 'Menyinkronkan...'
+                : 'Sinkronkan dari Google Sheet'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAdd(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d4dad6] bg-white hover:bg-[#eceee9] text-[#141a17] text-xs font-medium"
+          >
+            <UserPlus className="w-4 h-4" /> Daftarkan Manual (Opsional)
+          </button>
+        </div>
       }
     >
       <div className="space-y-4">
+        {syncNotice && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              syncNotice.type === 'ok'
+                ? 'border-[#22c55e]/40 bg-[#dcfce7] text-[#14532d]'
+                : 'border-[#ef4444]/40 bg-[#fee2e2] text-[#7f1d1d]'
+            }`}
+          >
+            {syncNotice.text}
+          </div>
+        )}
         <div className="bg-white border border-[#d4dad6] rounded-xl p-4 flex flex-wrap gap-3">
           <input
             type="search"

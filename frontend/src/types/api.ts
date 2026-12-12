@@ -267,6 +267,10 @@ export interface SyncHonorariumUsersResult {
   linkedCount: number;
   alreadySyncedCount: number;
   skippedCount: number;
+  activitiesCreated: number;
+  activitiesExisting: number;
+  assignmentsCreated: number;
+  assignmentsExisting: number;
 }
 
 export interface AdminHonorariumResponse {

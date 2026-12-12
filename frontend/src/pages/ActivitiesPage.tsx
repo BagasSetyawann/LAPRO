@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Plus, UserCheck, X } from 'lucide-react';
+import { Plus, RefreshCw, UserCheck, X } from 'lucide-react';
 import { extractErrorMessage } from '../api/client';
 import {
   useActivities,
   useAssignWorkers,
   useCreateActivity,
+  useHonorariumConfig,
+  useSyncHonorariumUsers,
   useUpdateActivity,
   useUsers,
 } from '../api/hooks';
@@ -25,6 +27,42 @@ export function ActivitiesPage() {
   const createMutation = useCreateActivity();
   const updateMutation = useUpdateActivity();
   const assignMutation = useAssignWorkers();
+  const { data: honorConfig } = useHonorariumConfig();
+  const syncSheetMutation = useSyncHonorariumUsers();
+
+  const [syncMonth, setSyncMonth] = useState('');
+  const [syncBanner, setSyncBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const activeYear = honorConfig?.activeYear ?? 2026;
+  const monthOptions = [
+    'JANUARI',
+    'FEBRUARI',
+    'MARET',
+    'APRIL',
+    'MEI',
+    'JUNI',
+    'JULI',
+    'AGUSTUS',
+    'SEPTEMBER',
+    'OKTOBER',
+    'NOVEMBER',
+    'DESEMBER',
+  ].map((m) => `${m} ${activeYear}`);
+
+  const handleSyncFromSheet = async () => {
+    setSyncBanner(null);
+    try {
+      const res = await syncSheetMutation.mutateAsync({
+        month: syncMonth || undefined,
+      });
+      setSyncBanner({
+        type: 'ok',
+        text: `Sinkronisasi ${res.month} selesai: ${res.activitiesCreated} kegiatan baru (${res.activitiesExisting} sudah ada), ${res.assignmentsCreated} penugasan baru, ${res.createdCount} petugas baru.`,
+      });
+    } catch (err) {
+      setSyncBanner({ type: 'err', text: extractErrorMessage(err) });
+    }
+  };
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<ActivityItem | null>(null);
@@ -118,18 +156,57 @@ export function ActivitiesPage() {
   return (
     <AdminLayout
       title="Manajemen Kegiatan & Penugasan"
-      subtitle="Buat kegiatan survei/sensus baru dan tetapkan Mitra Statistik dalam Satker 7208."
+      subtitle="Sumber utama kegiatan & penugasan berasal dari Google Spreadsheet; tambah manual bersifat opsional."
       actions={
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"
-        >
-          <Plus className="w-4 h-4" /> Tambah Kegiatan
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={syncMonth}
+            onChange={(e) => setSyncMonth(e.target.value)}
+            className="rounded-lg border border-[#d4dad6] bg-white px-3 py-2 text-xs"
+            aria-label="Pilih bulan sinkronisasi sheet"
+          >
+            <option value="">Bulan Berjalan (Otomatis)</option>
+            {monthOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleSyncFromSheet}
+            disabled={syncSheetMutation.isPending}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0066a1] hover:bg-[#005282] text-white text-xs font-medium"
+          >
+            <RefreshCw className={`w-4 h-4 ${syncSheetMutation.isPending ? 'animate-spin' : ''}`} />
+            <span>
+              {syncSheetMutation.isPending
+                ? 'Menyinkronkan...'
+                : 'Sinkronkan dari Google Sheet'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d4dad6] bg-white hover:bg-[#eceee9] text-[#141a17] text-xs font-medium"
+          >
+            <Plus className="w-4 h-4" /> Tambah Kegiatan (Opsional)
+          </button>
+        </div>
       }
     >
       <div className="space-y-4">
+        {syncBanner && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              syncBanner.type === 'ok'
+                ? 'border-[#22c55e]/40 bg-[#dcfce7] text-[#14532d]'
+                : 'border-[#ef4444]/40 bg-[#fee2e2] text-[#7f1d1d]'
+            }`}
+          >
+            {syncBanner.text}
+          </div>
+        )}
         <div className="bg-white border border-[#d4dad6] rounded-xl p-4 flex flex-wrap gap-3 items-center">
           <input
             type="search"

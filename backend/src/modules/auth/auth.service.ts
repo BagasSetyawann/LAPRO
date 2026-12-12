@@ -11,6 +11,7 @@ import {
 } from '../../utils/jwt';
 import { verifyPassword } from '../../utils/password';
 import { AppError } from '../../utils/response';
+import { honorariumService } from '../honorarium/honorarium.service';
 import { authRepository } from './auth.repository';
 import {
   DevLoginInput,
@@ -115,6 +116,13 @@ export const authService = {
       googleUser.sub,
       googleUser.email,
     );
+
+    if (!user) {
+      user = await honorariumService.provisionWorkerFromSheetByEmail(
+        googleUser.email,
+        env.DEFAULT_SATKER_CODE,
+      );
+    }
 
     if (!user) {
       throw new AppError(

@@ -414,6 +414,7 @@ export function useSyncHonorariumUsers() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin-honorarium'] });
       void qc.invalidateQueries({ queryKey: ['admin-users'] });
+      void qc.invalidateQueries({ queryKey: ['admin-activities'] });
       void qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
     },
   });

@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { prisma } from '../src/config/prisma';
 import { hashPassword } from '../src/utils/password';
+import { authService } from '../src/modules/auth/auth.service';
 import {
+  buildSheetActivityCode,
   getAllowedMonthsForWorker,
   isFutureMonth,
   parseCsv,
@@ -283,6 +285,8 @@ TOTAL,,,5,3,TOTAL,"550,000","168,000","718,000"`;
       createdCount: 1,
       linkedCount: 1,
       alreadySyncedCount: 0,
+      activitiesCreated: 2,
+      assignmentsCreated: 2,
     });
 
     const syncedWorker = await prisma.user.findUnique({
@@ -292,9 +296,24 @@ TOTAL,,,5,3,TOTAL,"550,000","168,000","718,000"`;
     expect(syncedWorker?.honorSheetName).toBe('Mitra Baru Sheet');
     expect(syncedWorker?.role).toBe('field_worker');
 
+    // Verify activities and worker assignments were created automatically
+    const ksaPadiAct = await prisma.activity.findUnique({
+      where: { activityCode: buildSheetActivityCode('7208', 2026, 1, 'KSA PADI') },
+      include: { assignments: { where: { revokedAt: null } } },
+    });
+    expect(ksaPadiAct?.name).toBe('KSA PADI (JANUARI 2026)');
+    expect(ksaPadiAct?.status).toBe('active');
+    expect(ksaPadiAct?.assignments).toHaveLength(1);
+
+    const ksaJagungAct = await prisma.activity.findUnique({
+      where: { activityCode: buildSheetActivityCode('7208', 2026, 1, 'KSA JAGUNG') },
+      include: { assignments: { where: { revokedAt: null } } },
+    });
+    expect(ksaJagungAct?.assignments.map((a) => a.userId)).toContain(syncedWorker!.id);
+
     // 3. Re-running sync is idempotent
     const syncRes2 = await request(app)
-      .post('/api/v1/admin/honorarium/sync-users')
+      .post('/api/v1/admin/honorarium/sync')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ month: 'JANUARI 2026' });
 
@@ -303,7 +322,68 @@ TOTAL,,,5,3,TOTAL,"550,000","168,000","718,000"`;
       createdCount: 0,
       linkedCount: 0,
       alreadySyncedCount: 2,
+      activitiesCreated: 0,
+      assignmentsCreated: 0,
     });
+
+    // 4. Auto-provisioning on Google Sign-In for email in sheet (even if not in DB yet)
+    const csvAutoProvision = `NO,NAMA,EMAIL,BULAN,,NO,NAMA,BULAN,,TOTAL
+,,EMAIL,UBINAN PADI,,,UBINAN PADI,
+1,Siti Rahmawati,siti.auto@gmail.com,3,1,Siti Rahmawati,"243,000","243,000"
+TOTAL,,,3,TOTAL,"243,000","243,000"`;
+    setHonorariumFetcherForTest(async () => csvAutoProvision);
+
+    const origVerify = authService.verifyTokenFn;
+    authService.verifyTokenFn = async (token: string) => {
+      if (token === 'google-auto-siti') {
+        return {
+          sub: 'sub-siti-auto',
+          email: 'siti.auto@gmail.com',
+          emailVerified: true,
+          name: 'Siti Google Display',
+        };
+      }
+      return {
+        sub: 'sub-unlisted',
+        email: 'outsider.notinsheet@gmail.com',
+        emailVerified: true,
+        name: 'Outsider',
+      };
+    };
+
+    try {
+      const autoLoginRes = await request(app).post('/api/v1/auth/google').send({
+        idToken: 'google-auto-siti',
+        platform: 'android',
+        deviceIdentifier: 'android-auto-test',
+        deviceName: 'Test Android',
+      });
+      expect(autoLoginRes.status).toBe(200);
+      expect(autoLoginRes.body.data.user.name).toBe('Siti Rahmawati');
+      expect(autoLoginRes.body.data.user.role).toBe('field_worker');
+
+      // Ensure GET /api/v1/activities returns Siti's auto-synced sheet activity
+      const sitiToken = autoLoginRes.body.data.accessToken;
+      const sitiActs = await request(app)
+        .get('/api/v1/activities')
+        .set('Authorization', `Bearer ${sitiToken}`);
+      expect(sitiActs.status).toBe(200);
+      expect(
+        sitiActs.body.data.some((a: { name: string }) => a.name.startsWith('UBINAN PADI')),
+      ).toBe(true);
+
+      // Unlisted email NOT in DB and NOT in Sheet must still receive 403
+      const deniedRes = await request(app).post('/api/v1/auth/google').send({
+        idToken: 'google-unlisted',
+        platform: 'android',
+        deviceIdentifier: 'android-denied-test',
+        deviceName: 'Test Android',
+      });
+      expect(deniedRes.status).toBe(403);
+      expect(deniedRes.body.error.code).toBe('ACCOUNT_NOT_AUTHORIZED');
+    } finally {
+      authService.verifyTokenFn = origVerify;
+    }
 
     setHonorariumFetcherForTest(async () => SAMPLE_DASHPROD_CSV);
   });
