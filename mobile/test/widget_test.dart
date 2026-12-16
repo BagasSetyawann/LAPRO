@@ -560,4 +560,82 @@ void main() {
 
     await tempDir.delete(recursive: true);
   });
+
+  test('LaproApiClient retries transient Failed host lookup and formats friendly error if offline', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'test-jwt',
+      'lapro_refresh_token': 'test-refresh',
+    });
+
+    final tempDir = await Directory.systemTemp.createTemp('lapro_dns_test_');
+    final origFile = File('${tempDir.path}/orig.jpg')..writeAsBytesSync([1, 2, 3, 4]);
+    final wmFile = File('${tempDir.path}/wm.jpg')..writeAsBytesSync([5, 6, 7, 8]);
+
+    final localDb = LocalDatabase();
+    final record = OfflinePhotoRecord(
+      id: '66666666-6666-4666-8666-666666666601',
+      userId: 'u1',
+      activityId: 'a1',
+      activityName: 'Ubinan Palawija',
+      activityCode: '7208-202612-UPDATING-UBINAN-PALAWIJA-SR-I-2027',
+      workerName: 'Hasrudin',
+      originalPath: origFile.path,
+      watermarkedPath: wmFile.path,
+      latitude: 0.02506,
+      longitude: 120.07984,
+      gpsAccuracy: 72.9,
+      isMockLocation: false,
+      capturedAtIso: '2026-12-16T02:32:58Z',
+      deviceTimezone: 'WITA',
+      deviceIdentifier: 'android-test',
+      fileHash: 'e' * 64,
+      fileSize: 4,
+      status: LocalPhotoStatus.queued,
+    );
+    await localDb.upsertPhoto(record);
+
+    var alwaysOffline = true;
+    var attemptCount = 0;
+    final mockHttp = MockClient((req) async {
+      attemptCount++;
+      if (alwaysOffline || attemptCount == 1) {
+        throw const SocketException(
+          "Failed host lookup: 'lapro7208.vercel.app' (OS Error: No address associated with hostname, errno = 7)",
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'data': {'status': 'already_uploaded'},
+        }),
+        200,
+      );
+    });
+
+    final worker = SyncWorker(
+      apiClient: LaproApiClient(
+        tokenStorage: TokenStorage(),
+        httpClient: mockHttp,
+        retryBaseDelay: Duration.zero,
+      ),
+      localDb: localDb,
+    );
+
+    // 1. Completely offline -> retries 3x (1 + 2 retries), stores friendly Indonesian message
+    final okOffline = await worker.syncSinglePhoto(record.id);
+    expect(okOffline, isFalse);
+    expect(attemptCount, 3);
+    final failedRec = (await localDb.getAllPhotos()).firstWhere((p) => p.id == record.id);
+    expect(failedRec.lastError, contains('DNS operator bermasalah'));
+    expect(failedRec.lastError, isNot(contains('ClientException')));
+
+    // 2. Intermittent DNS blip (1st fails, 2nd succeeds) -> recovers automatically!
+    alwaysOffline = false;
+    attemptCount = 0;
+    final okRecovered = await worker.syncSinglePhoto(record.id);
+    expect(okRecovered, isTrue);
+    expect(attemptCount, 2);
+
+    await tempDir.delete(recursive: true);
+  });
 }

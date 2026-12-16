@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../data/models.dart';
 import 'constants.dart';
+import 'doh_http_client.dart';
 import 'token_storage.dart';
 
 class ApiException implements Exception {
@@ -18,10 +20,61 @@ class LaproApiClient {
   LaproApiClient({
     required this.tokenStorage,
     http.Client? httpClient,
-  }) : _client = httpClient ?? http.Client();
+    this.retryBaseDelay = const Duration(milliseconds: 600),
+  }) : _client = httpClient ?? createResilientHttpClient();
 
   final TokenStorage tokenStorage;
   final http.Client _client;
+  final Duration retryBaseDelay;
+
+  static bool isTransientNetworkError(Object err) {
+    return err is SocketException ||
+        err is TimeoutException ||
+        err is HandshakeException ||
+        err is http.ClientException;
+  }
+
+  static String formatSyncError(Object error) {
+    if (error is ApiException) {
+      return error.toString();
+    }
+    final text = error.toString().toLowerCase();
+    if (text.contains('failed host lookup') ||
+        text.contains('no address associated with hostname')) {
+      return 'Gagal menghubungi server (sinyal internet terputus atau DNS operator bermasalah). Foto aman tersimpan di HP dan akan dikirim otomatis saat sinyal stabil.';
+    }
+    if (error is TimeoutException || text.contains('timeoutexception')) {
+      return 'Waktu unggah habis karena sinyal terlalu lambat. Foto aman tersimpan di HP dan akan dicoba ulang otomatis.';
+    }
+    if (isTransientNetworkError(error) ||
+        text.contains('socketexception') ||
+        text.contains('connection closed') ||
+        text.contains('connection reset') ||
+        text.contains('network is unreachable')) {
+      return 'Koneksi internet terputus saat mengirim data. Foto aman tersimpan di HP dan akan dikirim ulang otomatis saat sinyal stabil.';
+    }
+    return error.toString();
+  }
+
+  Future<T> _withTransientRetry<T>(
+    Future<T> Function() action, {
+    int maxRetries = 2,
+  }) async {
+    for (var attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await action();
+      } catch (err) {
+        if (!isTransientNetworkError(err) || attempt >= maxRetries) {
+          rethrow;
+        }
+        final waitMs = retryBaseDelay.inMilliseconds * (attempt + 1);
+        if (waitMs > 0) {
+          await Future<void>.delayed(Duration(milliseconds: waitMs));
+        }
+      }
+    }
+    throw StateError('Unreachable retry state');
+  }
 
   Future<String> getBaseUrl() async {
     final stored = await tokenStorage.getBaseUrl();
@@ -186,13 +239,15 @@ class LaproApiClient {
 
   Future<void> uploadFileToPresignedUrl(String url, File file) async {
     final bytes = await file.readAsBytes();
-    final res = await _client
-        .put(
-          Uri.parse(url),
-          headers: {'Content-Type': 'image/jpeg'},
-          body: bytes,
-        )
-        .timeout(const Duration(seconds: 60));
+    final res = await _withTransientRetry(
+      () => _client
+          .put(
+            Uri.parse(url),
+            headers: {'Content-Type': 'image/jpeg'},
+            body: bytes,
+          )
+          .timeout(const Duration(seconds: 60)),
+    );
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(res.statusCode, 'Gagal mengunggah berkas ke object storage');
     }
@@ -234,13 +289,18 @@ class LaproApiClient {
       throw ApiException(401, 'Sesi login belum tersedia');
     }
 
-    var res = await send(token, base).timeout(const Duration(seconds: 30));
+    final initialToken = token;
+    var res = await _withTransientRetry(
+      () => send(initialToken, base).timeout(const Duration(seconds: 30)),
+    );
     if (res.statusCode == 401) {
       final refreshed = await _tryRefresh(base);
       if (refreshed) {
-        token = await tokenStorage.getAccessToken();
-        if (token != null) {
-          res = await send(token, base).timeout(const Duration(seconds: 30));
+        final refreshedToken = await tokenStorage.getAccessToken();
+        if (refreshedToken != null) {
+          res = await _withTransientRetry(
+            () => send(refreshedToken, base).timeout(const Duration(seconds: 30)),
+          );
         }
       }
     }

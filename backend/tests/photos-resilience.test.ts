@@ -13,7 +13,7 @@ const app = createApp();
 let workerToken = '';
 let activityId = '';
 
-describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', () => {
+describe('Photo Upload Resilience (Server Watermark Recovery, S3 Retry & 503 Propagation)', () => {
   beforeAll(async () => {
     await prisma.mobileAuthAttempt.deleteMany();
     await prisma.photoReview.deleteMany();
@@ -28,7 +28,7 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
     const worker = await prisma.user.create({
       data: {
         googleEmail: 'resilience.worker@7208.local',
-        name: 'Petugas Uji Ketahanan',
+        name: 'Hasrudin',
         role: 'field_worker',
         mitraId: '7208-RES-01',
         satkerCode: '7208',
@@ -39,8 +39,8 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
     const activity = await prisma.activity.create({
       data: {
         satkerCode: '7208',
-        activityCode: '7208-RESILIENCE-01',
-        name: 'Uji Ketahanan Upload',
+        activityCode: '7208-202612-UPDATING-UBINAN-PALAWIJA-SR-I-2027',
+        name: 'UPDATING UBINAN PALAWIJA SR I 2027 (DESEMBER 2026)',
         startDate: new Date('2026-12-01'),
         endDate: new Date('2026-12-31'),
         status: 'active',
@@ -76,14 +76,9 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
     await prisma.$disconnect();
   });
 
-  it('returns originalUploaded/watermarkedUploaded accurately on initiateUpload and retries', async () => {
+  it('auto-completes with server-generated JPEG watermark on retry when only original was uploaded (old APK recovery)', async () => {
     const imgOriginal = await sharp({
-      create: { width: 100, height: 100, channels: 3, background: { r: 20, g: 100, b: 200 } },
-    })
-      .jpeg()
-      .toBuffer();
-    const imgWatermarked = await sharp({
-      create: { width: 100, height: 100, channels: 3, background: { r: 200, g: 100, b: 20 } },
+      create: { width: 640, height: 480, channels: 3, background: { r: 20, g: 100, b: 200 } },
     })
       .jpeg()
       .toBuffer();
@@ -94,10 +89,10 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
     const payload = {
       id: photoId,
       activityId,
-      latitude: -0.81,
-      longitude: 120.18,
-      gpsAccuracy: 8.5,
-      capturedAt: '2026-12-16T02:00:00.000Z',
+      latitude: 0.02506,
+      longitude: 120.07984,
+      gpsAccuracy: 12.4,
+      capturedAt: '2026-12-16T03:03:00.000Z',
       deviceTimezone: 'WITA',
       deviceIdentifier: 'android-test',
       fileHash,
@@ -106,17 +101,31 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
       metadata: { isMockLocation: false },
     };
 
-    // First initiate: not existing yet -> both flags false
+    // 1. First initiate -> status initiated
     const init1 = await request(app)
       .post('/api/v1/photos/initiate')
       .set('Authorization', `Bearer ${workerToken}`)
       .send(payload);
 
     expect(init1.status).toBe(200);
+    expect(init1.body.data.status).toBe('initiated');
     expect(init1.body.data.originalUploaded).toBe(false);
     expect(init1.body.data.watermarkedUploaded).toBe(false);
 
-    // Upload only original file
+    // Before any file is uploaded, /complete returns 400 OBJECTS_NOT_FOUND
+    const failBeforeUpload = await request(app)
+      .post(`/api/v1/photos/${photoId}/complete`)
+      .set('Authorization', `Bearer ${workerToken}`)
+      .send({});
+
+    expect(failBeforeUpload.status).toBe(400);
+    expect(failBeforeUpload.body.error.code).toBe('OBJECTS_NOT_FOUND');
+    expect(failBeforeUpload.body.error.details).toEqual({
+      originalExists: false,
+      watermarkedExists: false,
+    });
+
+    // 2. Mobile uploads ONLY original file (simulating 2.5 MB PNG watermark timing out in rural 4G)
     const origUrl = new URL(init1.body.data.originalUploadUrl);
     await request(app)
       .put(`${origUrl.pathname}${origUrl.search}`)
@@ -124,54 +133,65 @@ describe('Photo Upload Resilience (S3 Retry, 503 Propagation & Resume Flags)', (
       .send(imgOriginal)
       .expect(200);
 
-    // Second initiate (retry): originalUploaded true, watermarkedUploaded false
-    const init2 = await request(app)
+    // 3. Mobile retries /photos/initiate -> server verifies original SHA-256, generates watermark JPEG, marks uploaded!
+    const initRetry = await request(app)
       .post('/api/v1/photos/initiate')
       .set('Authorization', `Bearer ${workerToken}`)
       .send(payload);
 
-    expect(init2.status).toBe(200);
-    expect(init2.body.data.originalUploaded).toBe(true);
-    expect(init2.body.data.watermarkedUploaded).toBe(false);
+    expect(initRetry.status).toBe(200);
+    expect(initRetry.body.data.status).toBe('already_uploaded');
+    expect(initRetry.body.data.photo.uploadStatus).toBe('uploaded');
 
-    // Complete fails with 400 and exposes originalExists/watermarkedExists details
-    const failComplete = await request(app)
-      .post(`/api/v1/photos/${photoId}/complete`)
+    const wmHead = await s3Config.headObject(init1.body.data.watermarkedKey);
+    expect(wmHead.exists).toBe(true);
+    expect(wmHead.size).toBeGreaterThan(1000);
+  });
+
+  it('auto-generates server watermark in /complete if original is valid and watermarked object is missing', async () => {
+    const imgOriginal = await sharp({
+      create: { width: 480, height: 360, channels: 3, background: { r: 60, g: 140, b: 90 } },
+    })
+      .jpeg()
+      .toBuffer();
+
+    const photoId = crypto.randomUUID();
+    const fileHash = crypto.createHash('sha256').update(imgOriginal).digest('hex');
+
+    const initRes = await request(app)
+      .post('/api/v1/photos/initiate')
       .set('Authorization', `Bearer ${workerToken}`)
-      .send({});
+      .send({
+        id: photoId,
+        activityId,
+        latitude: 0.02491,
+        longitude: 120.08028,
+        gpsAccuracy: 6.2,
+        capturedAt: '2026-12-16T03:04:00.000Z',
+        deviceTimezone: 'WITA',
+        deviceIdentifier: 'android-test',
+        fileHash,
+        fileSize: imgOriginal.length,
+        mimeType: 'image/jpeg',
+        metadata: {},
+      });
 
-    expect(failComplete.status).toBe(400);
-    expect(failComplete.body.error.code).toBe('OBJECTS_NOT_FOUND');
-    expect(failComplete.body.error.details).toEqual({
-      originalExists: true,
-      watermarkedExists: false,
-    });
+    expect(initRes.status).toBe(200);
 
-    // Upload watermarked file, then retry initiate -> both flags true
-    const wmUrl = new URL(init2.body.data.watermarkedUploadUrl);
+    const origUrl = new URL(initRes.body.data.originalUploadUrl);
     await request(app)
-      .put(`${wmUrl.pathname}${wmUrl.search}`)
+      .put(`${origUrl.pathname}${origUrl.search}`)
       .set('Content-Type', 'image/jpeg')
-      .send(imgWatermarked)
+      .send(imgOriginal)
       .expect(200);
 
-    const init3 = await request(app)
-      .post('/api/v1/photos/initiate')
-      .set('Authorization', `Bearer ${workerToken}`)
-      .send(payload);
-
-    expect(init3.status).toBe(200);
-    expect(init3.body.data.originalUploaded).toBe(true);
-    expect(init3.body.data.watermarkedUploaded).toBe(true);
-
-    // Complete now succeeds 200
-    const okComplete = await request(app)
+    const completeRes = await request(app)
       .post(`/api/v1/photos/${photoId}/complete`)
       .set('Authorization', `Bearer ${workerToken}`)
       .send({});
 
-    expect(okComplete.status).toBe(200);
-    expect(okComplete.body.data.status).toBe('uploaded');
+    expect(completeRes.status).toBe(200);
+    expect(completeRes.body.data.status).toBe('uploaded');
   });
 
   it('returns 503 STORAGE_UNAVAILABLE instead of 400 when headObject fails with non-404 error', async () => {

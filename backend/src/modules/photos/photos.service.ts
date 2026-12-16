@@ -6,8 +6,10 @@ import {
   getPresignedPutUrl,
   headObject,
   headObjectWithConsistencyRetry,
+  putObjectBuffer,
 } from '../../config/s3';
 import { AppError } from '../../utils/response';
+import { generateServerWatermarkedJpeg } from '../../utils/serverWatermark';
 import { enqueueThumbnailJob } from '../../workers/thumbnailWorker';
 import { photosRepository } from './photos.repository';
 import {
@@ -111,7 +113,37 @@ export const photosService = {
         ]);
         originalUploaded = origHead.exists && origHead.size === input.fileSize;
         watermarkedUploaded = wmHead.exists && (wmHead.size ?? 0) > 0;
-      } catch {
+
+        if (originalUploaded) {
+          const originalBuffer = await getObjectBuffer(originalKey);
+          const actualHash = crypto.createHash('sha256').update(originalBuffer).digest('hex');
+          if (actualHash.toLowerCase() === input.fileHash.toLowerCase()) {
+            if (!watermarkedUploaded) {
+              const wmBuffer = await generateServerWatermarkedJpeg({
+                originalBuffer,
+                activityName: assignment.activity.name,
+                workerName: existing.user.name,
+                capturedAt: new Date(input.capturedAt),
+                deviceTimezone: input.deviceTimezone,
+                latitude: input.latitude,
+                longitude: input.longitude,
+                gpsAccuracy: input.gpsAccuracy,
+              });
+              await putObjectBuffer(watermarkedKey, wmBuffer, 'image/jpeg');
+              watermarkedUploaded = true;
+            }
+            const updated = await photosRepository.markUploaded(photo.id);
+            await photosRepository.recordSyncSuccess(userId);
+            await enqueueThumbnailJob(photo.id);
+            return {
+              status: 'already_uploaded' as const,
+              photo: await attachPresignedUrls(updated),
+            };
+          }
+          originalUploaded = false;
+        }
+      } catch (err) {
+        console.warn('[initiateUpload] Retry auto-recovery skipped:', err);
         originalUploaded = false;
         watermarkedUploaded = false;
       }
@@ -157,8 +189,8 @@ export const photosService = {
       headObjectWithConsistencyRetry(photo.watermarkedKey),
     ]);
 
-    if (!origHead.exists || !wmHead.exists) {
-      console.warn('[completeUpload] Missing storage object(s)', {
+    if (!origHead.exists) {
+      console.warn('[completeUpload] Missing original storage object', {
         photoId: photo.id,
         originalExists: origHead.exists,
         watermarkedExists: wmHead.exists,
@@ -184,6 +216,20 @@ export const photosService = {
         'FILE_HASH_MISMATCH',
         'Integritas berkas foto asli gagal (SHA-256 tidak cocok)',
       );
+    }
+
+    if (!wmHead.exists) {
+      const wmBuffer = await generateServerWatermarkedJpeg({
+        originalBuffer,
+        activityName: photo.activity.name,
+        workerName: photo.user.name,
+        capturedAt: photo.capturedAt,
+        deviceTimezone: photo.deviceTimezone,
+        latitude: photo.latitude,
+        longitude: photo.longitude,
+        gpsAccuracy: photo.gpsAccuracy,
+      });
+      await putObjectBuffer(photo.watermarkedKey, wmBuffer, 'image/jpeg');
     }
 
     const updated = await photosRepository.markUploaded(photo.id);

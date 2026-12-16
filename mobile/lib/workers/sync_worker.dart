@@ -133,7 +133,7 @@ class SyncWorker {
           record.copyWith(
             status: LocalPhotoStatus.retryPending,
             retryCount: record.retryCount + 1,
-            lastError: e.toString(),
+            lastError: LaproApiClient.formatSyncError(e),
           ),
         );
         return false;
