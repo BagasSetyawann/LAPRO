@@ -145,7 +145,7 @@ class _SyncQueueScreenState extends State<SyncQueueScreen> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: OutlinedButton.icon(
-                            onPressed: _syncing ? null : () => _retryItem(item.id),
+                            onPressed: (_syncing || widget.syncWorker.isPhotoSyncing(item.id)) ? null : () => _retryItem(item.id),
                             icon: const Icon(Icons.refresh, size: 16),
                             label: const Text('Coba Ulang'),
                           ),

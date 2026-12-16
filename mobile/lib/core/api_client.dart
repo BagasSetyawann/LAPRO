@@ -186,11 +186,13 @@ class LaproApiClient {
 
   Future<void> uploadFileToPresignedUrl(String url, File file) async {
     final bytes = await file.readAsBytes();
-    final res = await _client.put(
-      Uri.parse(url),
-      headers: {'Content-Type': 'image/jpeg'},
-      body: bytes,
-    );
+    final res = await _client
+        .put(
+          Uri.parse(url),
+          headers: {'Content-Type': 'image/jpeg'},
+          body: bytes,
+        )
+        .timeout(const Duration(seconds: 60));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException(res.statusCode, 'Gagal mengunggah berkas ke object storage');
     }
@@ -232,13 +234,13 @@ class LaproApiClient {
       throw ApiException(401, 'Sesi login belum tersedia');
     }
 
-    var res = await send(token, base);
+    var res = await send(token, base).timeout(const Duration(seconds: 30));
     if (res.statusCode == 401) {
       final refreshed = await _tryRefresh(base);
       if (refreshed) {
         token = await tokenStorage.getAccessToken();
         if (token != null) {
-          res = await send(token, base);
+          res = await send(token, base).timeout(const Duration(seconds: 30));
         }
       }
     }

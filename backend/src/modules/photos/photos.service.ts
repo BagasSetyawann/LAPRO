@@ -5,6 +5,7 @@ import {
   getPresignedGetUrl,
   getPresignedPutUrl,
   headObject,
+  headObjectWithConsistencyRetry,
 } from '../../config/s3';
 import { AppError } from '../../utils/response';
 import { enqueueThumbnailJob } from '../../workers/thumbnailWorker';
@@ -100,6 +101,22 @@ export const photosService = {
       metadata,
     });
 
+    let originalUploaded = false;
+    let watermarkedUploaded = false;
+    if (existing) {
+      try {
+        const [origHead, wmHead] = await Promise.all([
+          headObject(originalKey, { transientRetries: 0 }),
+          headObject(watermarkedKey, { transientRetries: 0 }),
+        ]);
+        originalUploaded = origHead.exists && origHead.size === input.fileSize;
+        watermarkedUploaded = wmHead.exists && (wmHead.size ?? 0) > 0;
+      } catch {
+        originalUploaded = false;
+        watermarkedUploaded = false;
+      }
+    }
+
     const [originalUploadUrl, watermarkedUploadUrl] = await Promise.all([
       getPresignedPutUrl(originalKey, input.mimeType),
       getPresignedPutUrl(watermarkedKey, input.mimeType),
@@ -112,6 +129,8 @@ export const photosService = {
       watermarkedKey,
       originalUploadUrl,
       watermarkedUploadUrl,
+      originalUploaded,
+      watermarkedUploaded,
       expiresInSeconds: 900,
     };
   },
@@ -134,15 +153,26 @@ export const photosService = {
     }
 
     const [origHead, wmHead] = await Promise.all([
-      headObject(photo.originalKey),
-      headObject(photo.watermarkedKey),
+      headObjectWithConsistencyRetry(photo.originalKey),
+      headObjectWithConsistencyRetry(photo.watermarkedKey),
     ]);
 
     if (!origHead.exists || !wmHead.exists) {
+      console.warn('[completeUpload] Missing storage object(s)', {
+        photoId: photo.id,
+        originalExists: origHead.exists,
+        watermarkedExists: wmHead.exists,
+        originalKey: photo.originalKey,
+        watermarkedKey: photo.watermarkedKey,
+      });
       throw new AppError(
         400,
         'OBJECTS_NOT_FOUND',
         'Berkas foto asli atau watermark belum diunggah ke object storage',
+        {
+          originalExists: origHead.exists,
+          watermarkedExists: wmHead.exists,
+        },
       );
     }
 

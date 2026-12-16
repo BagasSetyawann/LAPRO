@@ -325,4 +325,239 @@ void main() {
     expect(comp.missingPreviousCount, 1);
     expect(comp.missingPreviousActivities.first.activityCode, '7208-202611-KSA');
   });
+
+  test('SyncWorker per-photo lock deduplicates concurrent syncSinglePhoto calls', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'test-jwt',
+      'lapro_refresh_token': 'test-refresh',
+    });
+
+    final tempDir = await Directory.systemTemp.createTemp('lapro_lock_test_');
+    final origFile = File('${tempDir.path}/orig.jpg')..writeAsBytesSync([1, 2, 3, 4]);
+    final wmFile = File('${tempDir.path}/wm.jpg')..writeAsBytesSync([5, 6, 7, 8]);
+
+    final localDb = LocalDatabase();
+    final record = OfflinePhotoRecord(
+      id: '33333333-3333-4333-8333-333333333301',
+      userId: 'u1',
+      activityId: 'a1',
+      activityName: 'Ubinan',
+      activityCode: 'UBINAN-01',
+      workerName: 'Andi',
+      originalPath: origFile.path,
+      watermarkedPath: wmFile.path,
+      latitude: -0.82,
+      longitude: 120.17,
+      gpsAccuracy: 7.5,
+      isMockLocation: false,
+      capturedAtIso: '2026-12-16T00:00:00Z',
+      deviceTimezone: 'WITA',
+      deviceIdentifier: 'android-test',
+      fileHash: 'b' * 64,
+      fileSize: 4,
+      status: LocalPhotoStatus.queued,
+    );
+    await localDb.upsertPhoto(record);
+
+    var initCalls = 0;
+    var putOrigCalls = 0;
+    var putWmCalls = 0;
+    var completeCalls = 0;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/photos/initiate')) {
+        initCalls++;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'status': 'initiated',
+              'originalUploadUrl': 'http://127.0.0.1:9999/put/orig',
+              'watermarkedUploadUrl': 'http://127.0.0.1:9999/put/wm',
+              'originalUploaded': false,
+              'watermarkedUploaded': false,
+            },
+          }),
+          200,
+        );
+      }
+      if (req.url.path.endsWith('/put/orig')) {
+        putOrigCalls++;
+        return http.Response('ok', 200);
+      }
+      if (req.url.path.endsWith('/put/wm')) {
+        putWmCalls++;
+        return http.Response('ok', 200);
+      }
+      if (req.url.path.endsWith('/complete')) {
+        completeCalls++;
+        return http.Response(jsonEncode({'success': true, 'data': {'status': 'uploaded'}}), 200);
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final worker = SyncWorker(
+      apiClient: LaproApiClient(tokenStorage: TokenStorage(), httpClient: mockHttp),
+      localDb: localDb,
+    );
+
+    final results = await Future.wait([
+      worker.syncSinglePhoto(record.id),
+      worker.syncSinglePhoto(record.id),
+    ]);
+    expect(results, equals([true, false]));
+    expect(initCalls, 1);
+    expect(putOrigCalls, 1);
+    expect(putWmCalls, 1);
+    expect(completeCalls, 1);
+
+    await tempDir.delete(recursive: true);
+  });
+
+  test('SyncWorker skips S3 PUT when initiate reports files already uploaded', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'test-jwt',
+      'lapro_refresh_token': 'test-refresh',
+    });
+
+    final tempDir = await Directory.systemTemp.createTemp('lapro_skip_put_test_');
+    final origFile = File('${tempDir.path}/orig.jpg')..writeAsBytesSync([1, 2, 3, 4]);
+    final wmFile = File('${tempDir.path}/wm.jpg')..writeAsBytesSync([5, 6, 7, 8]);
+
+    final localDb = LocalDatabase();
+    final record = OfflinePhotoRecord(
+      id: '44444444-4444-4444-8444-444444444401',
+      userId: 'u1',
+      activityId: 'a1',
+      activityName: 'Ubinan',
+      activityCode: 'UBINAN-01',
+      workerName: 'Andi',
+      originalPath: origFile.path,
+      watermarkedPath: wmFile.path,
+      latitude: -0.82,
+      longitude: 120.17,
+      gpsAccuracy: 7.5,
+      isMockLocation: false,
+      capturedAtIso: '2026-12-16T00:00:00Z',
+      deviceTimezone: 'WITA',
+      deviceIdentifier: 'android-test',
+      fileHash: 'c' * 64,
+      fileSize: 4,
+      status: LocalPhotoStatus.retryPending,
+      lastError: '[503] Object storage sedang sibuk',
+    );
+    await localDb.upsertPhoto(record);
+
+    var putCalls = 0;
+    var completeCalls = 0;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/photos/initiate')) {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'status': 'initiated',
+              'originalUploadUrl': 'http://127.0.0.1:9999/put/orig',
+              'watermarkedUploadUrl': 'http://127.0.0.1:9999/put/wm',
+              'originalUploaded': true,
+              'watermarkedUploaded': true,
+            },
+          }),
+          200,
+        );
+      }
+      if (req.url.path.startsWith('/put/')) {
+        putCalls++;
+        return http.Response('ok', 200);
+      }
+      if (req.url.path.endsWith('/complete')) {
+        completeCalls++;
+        return http.Response(jsonEncode({'success': true, 'data': {'status': 'uploaded'}}), 200);
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final worker = SyncWorker(
+      apiClient: LaproApiClient(tokenStorage: TokenStorage(), httpClient: mockHttp),
+      localDb: localDb,
+    );
+
+    final ok = await worker.syncSinglePhoto(record.id);
+    expect(ok, isTrue);
+    expect(putCalls, 0);
+    expect(completeCalls, 1);
+    expect(await origFile.exists(), isFalse);
+    expect(await wmFile.exists(), isFalse);
+
+    await tempDir.delete(recursive: true);
+  });
+
+  test('SyncWorker.syncAllPending recovers stale uploading records not in flight', () async {
+    SharedPreferences.setMockInitialValues({
+      'lapro_access_token': 'test-jwt',
+      'lapro_refresh_token': 'test-refresh',
+    });
+
+    final tempDir = await Directory.systemTemp.createTemp('lapro_stale_test_');
+    final origFile = File('${tempDir.path}/orig.jpg')..writeAsBytesSync([1, 2, 3, 4]);
+    final wmFile = File('${tempDir.path}/wm.jpg')..writeAsBytesSync([5, 6, 7, 8]);
+
+    final localDb = LocalDatabase();
+    final record = OfflinePhotoRecord(
+      id: '55555555-5555-4555-8555-555555555501',
+      userId: 'u1',
+      activityId: 'a1',
+      activityName: 'Ubinan',
+      activityCode: 'UBINAN-01',
+      workerName: 'Andi',
+      originalPath: origFile.path,
+      watermarkedPath: wmFile.path,
+      latitude: -0.82,
+      longitude: 120.17,
+      gpsAccuracy: 7.5,
+      isMockLocation: false,
+      capturedAtIso: '2026-12-16T00:00:00Z',
+      deviceTimezone: 'WITA',
+      deviceIdentifier: 'android-test',
+      fileHash: 'd' * 64,
+      fileSize: 4,
+      status: LocalPhotoStatus.uploading,
+    );
+    await localDb.upsertPhoto(record);
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path.endsWith('/photos/initiate')) {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'status': 'initiated',
+              'originalUploadUrl': 'http://127.0.0.1:9999/put/orig',
+              'watermarkedUploadUrl': 'http://127.0.0.1:9999/put/wm',
+            },
+          }),
+          200,
+        );
+      }
+      if (req.url.path.startsWith('/put/')) {
+        return http.Response('ok', 200);
+      }
+      if (req.url.path.endsWith('/complete')) {
+        return http.Response(jsonEncode({'success': true, 'data': {'status': 'uploaded'}}), 200);
+      }
+      return http.Response('Not found', 404);
+    });
+
+    final worker = SyncWorker(
+      apiClient: LaproApiClient(tokenStorage: TokenStorage(), httpClient: mockHttp),
+      localDb: localDb,
+    );
+
+    final syncedCount = await worker.syncAllPending();
+    expect(syncedCount, 1);
+    final updated = (await localDb.getAllPhotos()).firstWhere((p) => p.id == record.id);
+    expect(updated.status, LocalPhotoStatus.uploaded);
+
+    await tempDir.delete(recursive: true);
+  });
 }

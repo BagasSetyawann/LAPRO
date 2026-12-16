@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 class WatermarkResult {
@@ -20,6 +21,26 @@ class WatermarkResult {
 }
 
 class WatermarkService {
+  static const MethodChannel _mediaChannel = MethodChannel('lapro/media');
+
+  static Future<Directory> _resolvePhotosDir() async {
+    try {
+      final persistentPath = await _mediaChannel.invokeMethod<String>('getPhotosDir');
+      if (persistentPath != null && persistentPath.isNotEmpty) {
+        final dir = Directory(persistentPath);
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
+        }
+        return dir;
+      }
+    } catch (_) {}
+
+    final fallbackDir = Directory(p.join(Directory.systemTemp.path, 'lapro_photos'));
+    if (!await fallbackDir.exists()) {
+      await fallbackDir.create(recursive: true);
+    }
+    return fallbackDir;
+  }
   /// Menghasilkan salinan foto ber-watermark secara non-destruktif tanpa mengubah berkas asli.
   static Future<WatermarkResult> processCapturedPhoto({
     required File capturedFile,
@@ -32,10 +53,7 @@ class WatermarkService {
     required double longitude,
     required double gpsAccuracy,
   }) async {
-    final docsDir = Directory(p.join(Directory.systemTemp.path, 'lapro_photos'));
-    if (!await docsDir.exists()) {
-      await docsDir.create(recursive: true);
-    }
+    final docsDir = await _resolvePhotosDir();
 
     final originalDest = File(p.join(docsDir.path, '${photoId}_original.jpg'));
     await capturedFile.copy(originalDest.path);
@@ -100,16 +118,44 @@ class WatermarkService {
     final outImage = await picture.toImage(srcImage.width, srcImage.height);
     final byteData = await outImage.toByteData(format: ui.ImageByteFormat.png);
 
-    final wmDest = File(p.join(docsDir.path, '${photoId}_watermarked.png'));
+    String finalWmPath;
     if (byteData != null) {
-      await wmDest.writeAsBytes(byteData.buffer.asUint8List());
+      final tmpPng = File(p.join(docsDir.path, '${photoId}_watermarked_tmp.png'));
+      await tmpPng.writeAsBytes(byteData.buffer.asUint8List());
+      final wmJpg = File(p.join(docsDir.path, '${photoId}_watermarked.jpg'));
+
+      var compressedToJpg = false;
+      try {
+        final ok = await _mediaChannel.invokeMethod<bool>('compressToJpeg', {
+          'inputPath': tmpPng.path,
+          'outputPath': wmJpg.path,
+          'quality': 82,
+        });
+        compressedToJpg = ok == true && await wmJpg.exists() && await wmJpg.length() > 0;
+      } catch (_) {
+        compressedToJpg = false;
+      }
+
+      if (compressedToJpg) {
+        try {
+          if (await tmpPng.exists()) await tmpPng.delete();
+        } catch (_) {}
+        finalWmPath = wmJpg.path;
+      } else {
+        final wmPng = File(p.join(docsDir.path, '${photoId}_watermarked.png'));
+        if (await wmPng.exists()) await wmPng.delete();
+        await tmpPng.rename(wmPng.path);
+        finalWmPath = wmPng.path;
+      }
     } else {
-      await originalDest.copy(wmDest.path);
+      final wmFallback = File(p.join(docsDir.path, '${photoId}_watermarked.jpg'));
+      await originalDest.copy(wmFallback.path);
+      finalWmPath = wmFallback.path;
     }
 
     return WatermarkResult(
       originalPath: originalDest.path,
-      watermarkedPath: wmDest.path,
+      watermarkedPath: finalWmPath,
       fileHash: fileHash,
       fileSize: origBytes.length,
     );

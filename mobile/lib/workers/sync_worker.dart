@@ -15,8 +15,10 @@ class SyncWorker {
 
   bool _isRunning = false;
   Timer? _periodicTimer;
+  final Set<String> _inFlightPhotoIds = <String>{};
 
   bool get isRunning => _isRunning;
+  bool isPhotoSyncing(String photoId) => _inFlightPhotoIds.contains(photoId);
 
   void startAutoSync({Duration interval = const Duration(seconds: 30)}) {
     _periodicTimer?.cancel();
@@ -37,7 +39,10 @@ class SyncWorker {
     var syncedCount = 0;
 
     try {
-      final pending = await localDb.getPendingSyncPhotos();
+      final all = await localDb.getAllPhotos();
+      final pending = all
+          .where((p) => p.status != LocalPhotoStatus.uploaded && !_inFlightPhotoIds.contains(p.id))
+          .toList();
       for (final item in pending) {
         final ok = await syncSinglePhoto(item.id);
         if (ok) syncedCount++;
@@ -50,22 +55,71 @@ class SyncWorker {
   }
 
   Future<bool> syncSinglePhoto(String photoId) async {
-    final all = await localDb.getAllPhotos();
-    final idx = all.indexWhere((p) => p.id == photoId);
-    if (idx < 0) return false;
-    var record = all[idx];
-
-    if (record.status == LocalPhotoStatus.uploaded) return true;
-
-    record = record.copyWith(status: LocalPhotoStatus.uploading, clearError: true);
-    await localDb.upsertPhoto(record);
+    if (_inFlightPhotoIds.contains(photoId)) return false;
+    _inFlightPhotoIds.add(photoId);
 
     try {
-      final initResp = await apiClient.initiatePhotoUpload(record);
-      final initStatus = initResp['status'] as String?;
+      final all = await localDb.getAllPhotos();
+      final idx = all.indexWhere((p) => p.id == photoId);
+      if (idx < 0) return false;
+      var record = all[idx];
 
-      if (initStatus == 'already_uploaded') {
+      if (record.status == LocalPhotoStatus.uploaded) return true;
+
+      final prevError = record.lastError;
+      record = record.copyWith(status: LocalPhotoStatus.uploading, clearError: true);
+      await localDb.upsertPhoto(record);
+
+      try {
+        final initResp = await apiClient.initiatePhotoUpload(record);
+        final initStatus = initResp['status'] as String?;
+
+        if (initStatus == 'already_uploaded') {
+          await _cleanupLocalFilesAfterServerConfirm(record);
+          await localDb.upsertPhoto(
+            record.copyWith(
+              status: LocalPhotoStatus.uploaded,
+              serverConfirmedAtIso: DateTime.now().toUtc().toIso8601String(),
+              clearError: true,
+            ),
+          );
+          return true;
+        }
+
+        final forceReupload = prevError?.contains('[422]') == true ||
+            prevError?.contains('OBJECTS_NOT_FOUND') == true ||
+            prevError?.contains('belum diunggah ke object storage') == true;
+        final needOrigUpload = forceReupload || initResp['originalUploaded'] != true;
+        final needWmUpload = forceReupload || initResp['watermarkedUploaded'] != true;
+
+        final origFile = File(record.originalPath);
+        final wmFile = File(record.watermarkedPath);
+        if ((needOrigUpload && !await origFile.exists()) ||
+            (needWmUpload && !await wmFile.exists())) {
+          await localDb.upsertPhoto(
+            record.copyWith(
+              status: LocalPhotoStatus.failed,
+              retryCount: record.retryCount + 1,
+              lastError: 'Berkas foto lokal tidak ditemukan sebelum konfirmasi server.',
+            ),
+          );
+          return false;
+        }
+
+        final origPutUrl = initResp['originalUploadUrl'] as String;
+        final wmPutUrl = initResp['watermarkedUploadUrl'] as String;
+
+        if (needOrigUpload) {
+          await apiClient.uploadFileToPresignedUrl(origPutUrl, origFile);
+        }
+        if (needWmUpload) {
+          await apiClient.uploadFileToPresignedUrl(wmPutUrl, wmFile);
+        }
+
+        // Constitution 3.3: Hanya boleh hapus file lokal SETELAH /photos/:id/complete sukses 200 OK
+        await apiClient.completePhotoUpload(record.id);
         await _cleanupLocalFilesAfterServerConfirm(record);
+
         await localDb.upsertPhoto(
           record.copyWith(
             status: LocalPhotoStatus.uploaded,
@@ -74,48 +128,18 @@ class SyncWorker {
           ),
         );
         return true;
-      }
-
-      final origFile = File(record.originalPath);
-      final wmFile = File(record.watermarkedPath);
-      if (!await origFile.exists() || !await wmFile.exists()) {
+      } catch (e) {
         await localDb.upsertPhoto(
           record.copyWith(
-            status: LocalPhotoStatus.failed,
+            status: LocalPhotoStatus.retryPending,
             retryCount: record.retryCount + 1,
-            lastError: 'Berkas foto lokal tidak ditemukan sebelum konfirmasi server.',
+            lastError: e.toString(),
           ),
         );
         return false;
       }
-
-      final origPutUrl = initResp['originalUploadUrl'] as String;
-      final wmPutUrl = initResp['watermarkedUploadUrl'] as String;
-
-      await apiClient.uploadFileToPresignedUrl(origPutUrl, origFile);
-      await apiClient.uploadFileToPresignedUrl(wmPutUrl, wmFile);
-
-      // Constitution 3.3: Hanya boleh hapus file lokal SETELAH /photos/:id/complete sukses 200 OK
-      await apiClient.completePhotoUpload(record.id);
-      await _cleanupLocalFilesAfterServerConfirm(record);
-
-      await localDb.upsertPhoto(
-        record.copyWith(
-          status: LocalPhotoStatus.uploaded,
-          serverConfirmedAtIso: DateTime.now().toUtc().toIso8601String(),
-          clearError: true,
-        ),
-      );
-      return true;
-    } catch (e) {
-      await localDb.upsertPhoto(
-        record.copyWith(
-          status: LocalPhotoStatus.retryPending,
-          retryCount: record.retryCount + 1,
-          lastError: e.toString(),
-        ),
-      );
-      return false;
+    } finally {
+      _inFlightPhotoIds.remove(photoId);
     }
   }
 

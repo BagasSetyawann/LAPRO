@@ -8,6 +8,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { AppError } from '../utils/response';
 import { env } from './env';
 
 const PRESIGN_MAX_TTL_SECONDS = 900; // Maksimal 15 menit sesuai Constitution
@@ -18,6 +19,8 @@ function createS3Client(): S3Client | null {
     region: env.S3_REGION,
     endpoint: env.S3_ENDPOINT,
     forcePathStyle: Boolean(env.S3_FORCE_PATH_STYLE),
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: {
       accessKeyId: env.S3_ACCESS_KEY,
       secretAccessKey: env.S3_SECRET_KEY,
@@ -113,18 +116,64 @@ export async function getPresignedGetUrl(
   return signLocalPresignedUrl('get', key, ttl, 'application/octet-stream');
 }
 
-export async function headObject(key: string): Promise<{ exists: boolean; size?: number }> {
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isNotFoundS3Error(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const record = err as {
+    name?: string;
+    Code?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  return (
+    record.name === 'NotFound' ||
+    record.name === 'NoSuchKey' ||
+    record.Code === 'NotFound' ||
+    record.Code === 'NoSuchKey' ||
+    record.$metadata?.httpStatusCode === 404
+  );
+}
+
+export async function headObject(
+  key: string,
+  options?: { transientRetries?: number; retryDelayMs?: number },
+): Promise<{ exists: boolean; size?: number }> {
   if (env.STORAGE_DRIVER === 's3' && s3Client) {
-    try {
-      const res = await s3Client.send(
-        new HeadObjectCommand({
-          Bucket: env.S3_BUCKET,
-          Key: key,
-        }),
-      );
-      return { exists: true, size: res.ContentLength };
-    } catch {
-      return { exists: false };
+    const maxAttempts = 1 + (options?.transientRetries ?? 2);
+    const retryDelayMs = options?.retryDelayMs ?? 300;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const res = await s3Client.send(
+          new HeadObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key,
+          }),
+        );
+        return { exists: true, size: res.ContentLength };
+      } catch (err) {
+        if (isNotFoundS3Error(err)) {
+          return { exists: false };
+        }
+        if (attempt < maxAttempts - 1) {
+          await sleep(retryDelayMs * (attempt + 1));
+          continue;
+        }
+        const record = err as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } };
+        console.error('[S3 headObject error]', {
+          key,
+          name: record?.name,
+          statusCode: record?.$metadata?.httpStatusCode,
+          message: record?.message,
+        });
+        throw new AppError(
+          503,
+          'STORAGE_UNAVAILABLE',
+          'Object storage sedang sibuk atau tidak dapat diakses, silakan coba lagi',
+        );
+      }
     }
   }
 
@@ -132,9 +181,35 @@ export async function headObject(key: string): Promise<{ exists: boolean; size?:
     const filePath = resolveLocalPrivatePath(key);
     const stat = await fs.stat(filePath);
     return { exists: stat.isFile(), size: stat.size };
-  } catch {
-    return { exists: false };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') {
+      return { exists: false };
+    }
+    console.error('[Local headObject error]', { key, err });
+    throw new AppError(
+      503,
+      'STORAGE_UNAVAILABLE',
+      'Object storage sedang sibuk atau tidak dapat diakses, silakan coba lagi',
+    );
   }
+}
+
+export async function headObjectWithConsistencyRetry(
+  key: string,
+  attempts = 3,
+  baseDelayMs = 400,
+): Promise<{ exists: boolean; size?: number }> {
+  if (env.STORAGE_DRIVER !== 's3') {
+    return headObject(key);
+  }
+  for (let i = 0; i < attempts; i++) {
+    const res = await headObject(key);
+    if (res.exists) return res;
+    if (i < attempts - 1) {
+      await sleep(baseDelayMs * (i + 1));
+    }
+  }
+  return { exists: false };
 }
 
 export async function putObjectBuffer(
